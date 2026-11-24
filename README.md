@@ -1,10 +1,11 @@
 # Supply Chain Performance Command Center
 
-An end-to-end supply-chain analytics project: Python generates a year of realistic operations data, PostgreSQL models it, SQL calculates the KPIs, and Power BI reports them. A natural-language query tool answers plain-English questions against the same database with checked, read-only SQL.
+An end-to-end supply-chain analytics project: Python generates a year of realistic operations data, PostgreSQL models it, SQL calculates the KPIs, and Power BI reports them. A natural-language query tool answers plain-English questions against the same database with checked, read-only SQL, and a local web app puts the KPIs and the question box in one place.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Power BI](https://img.shields.io/badge/Power%20BI-DAX-F2C811?logo=powerbi&logoColor=black)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ![Executive Scorecard](docs/screenshots/executive-scorecard.png)
@@ -44,6 +45,7 @@ flowchart LR
 | Analysis | SQL (joins, CTEs, window functions, views) |
 | Reporting | Power BI, DAX |
 | Natural-language querying | Local model (Ollama), hybrid retrieval, PostgreSQL full-text, sqlglot |
+| Web app | Streamlit, Altair |
 
 ## Data model
 
@@ -173,6 +175,21 @@ The honest results, including the few remaining misses, are in the write-up.
 
 See [`rag/README.md`](rag/README.md) for the full design.
 
+## Web app
+
+[`app/`](app) is a Streamlit app that runs on your own machine. It has three pages:
+
+- **Overview:** the headline KPIs and charts for OTIF by month, stock risk by warehouse and supplier score.
+- **Ask the data:** the question box. Every answer shows the SQL that produced it and the knowledge cards it used.
+- **How it works:** the pipeline, the safety layers and the evaluation scores, read live from the results file.
+
+Every query runs as the read-only database user. A status panel shows whether the database and the
+local model are reachable, and it tells you the fix when one isn't.
+
+![Overview page](docs/screenshots/app-overview.png)
+
+![Ask the data page](docs/screenshots/app-ask.png)
+
 ## Run it locally
 
 Requirements: Python 3.11+, PostgreSQL, and Power BI Desktop (to open the report).
@@ -208,6 +225,18 @@ Then run any file in `sql/queries/`, or open the report:
 2. If your database isn't `localhost` / `supply_chain`, change the values in **Transform data → Edit parameters**.
 3. Click **Refresh** and enter your PostgreSQL user and password when asked.
 
+To use the web app and "Ask the data", you also need [Ollama](https://ollama.com) (free) with two models. You also need the read-only user and the card index (see [`rag/README.md`](rag/README.md)):
+
+```bash
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
+python rag/build_index.py           # embeds the knowledge cards
+
+streamlit run app/streamlit_app.py  # opens http://localhost:8501
+```
+
+A single question also works from the terminal: `python rag/ask.py "What is our OTIF?"`.
+
 ## Repository structure
 
 ```
@@ -225,10 +254,22 @@ Then run any file in `sql/queries/`, or open the report:
 │   ├── SupplyChainCommandCenter.SemanticModel/  # model as TMDL: tables, relationships, measures
 │   ├── SupplyChainCommandCenter.Report/         # the three report pages
 │   └── dax-measures.md                          # model and measure summary
+├── rag/
+│   ├── knowledge/            # cards: tables, KPIs, business rules, worked SQL examples
+│   ├── ask.py                # question → checked SQL → answer
+│   ├── guard.py              # rejects anything but one read-only SELECT
+│   ├── eval/                 # 35 test questions, scorer and results
+│   └── tests/                # guard tests
+├── app/
+│   ├── streamlit_app.py      # the web app: run with `streamlit run`
+│   ├── overview.py           # KPI cards and charts
+│   ├── ask_page.py           # the question box
+│   └── tests/                # answer display and KPI tests
 ├── docs/
 │   ├── kpi-library.md        # KPI definitions
 │   ├── validation-log.md     # SQL vs DAX comparison
-│   └── screenshots/          # report page screenshots
+│   ├── rag-eval.md           # how the question tool was scored
+│   └── screenshots/          # report and app screenshots
 ├── run_pipeline.py           # rebuilds the database in one command
 ├── requirements.txt
 └── .env.example              # database settings template
