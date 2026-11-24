@@ -1,0 +1,65 @@
+"""How it works: the pipeline, the safety layers and the measured scores."""
+
+import json
+from pathlib import Path
+
+import streamlit as st
+
+SUMMARY = Path(__file__).resolve().parents[1] / "rag" / "eval" / "results" / "summary.json"
+
+st.title("How it works")
+st.markdown(
+    "An end-to-end supply-chain analytics project. Python generates a year of seeded operations data, "
+    "PostgreSQL models it, SQL calculates the KPIs, and Power BI and this app report them. "
+    "**The data is synthetic.** It's realistic in shape, but it isn't from a real company."
+)
+
+st.subheader("From question to answer")
+st.graphviz_chart("""
+digraph {
+    rankdir=LR; bgcolor="transparent";
+    node [shape=box, style="rounded,filled", fillcolor="#F1F5F9", color="#CBD5E1",
+          fontname="sans-serif", fontsize=11];
+    edge [color="#64748B"];
+    q [label="Your question"];
+    r [label="Card search\\n(embeddings + full-text)"];
+    m [label="Local model\\nwrites one SELECT"];
+    g [label="SQL guard\\n(parsed with sqlglot)"];
+    d [label="Read-only\\ndatabase user", shape=cylinder];
+    a [label="Answer + the SQL used", fillcolor="#CCFBF1", color="#0F766E"];
+    q -> r -> m -> g -> d -> a;
+}
+""")
+
+st.subheader("Why it can't break anything")
+st.markdown(
+    "- **The guard parses the SQL** instead of searching it for words like `DELETE`. Exactly one `SELECT` on "
+    "known tables is allowed, and a write hidden inside a `WITH` block is still caught.\n"
+    "- **The database user can only read.** Even if the guard missed something, the write would fail.\n"
+    "- **There's a time limit and a row cap**, so a slow or huge query is cut off.\n"
+    "- **It refuses rather than guesses.** Questions about data the project doesn't have (defects, costs, "
+    "staff) get a clear \"not in this data\"."
+)
+
+st.subheader("Measured, not assumed")
+if SUMMARY.exists():
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    base, rag = summary["baseline"], summary["retrieval"]
+    cols = st.columns(3)
+    cols[0].metric("Answered correctly", f"{rag['answerable_correct']} / {rag['answerable_total']}",
+                   delta=f"+{rag['answerable_correct'] - base['answerable_correct']} vs schema only")
+    cols[1].metric("Correct refusals", f"{rag['refuse_correct']} / {rag['refuse_total']}")
+    cols[2].metric("Average time", f"{rag['avg_seconds']:.1f} s")
+    st.caption(
+        f"35 test questions with known answers. With the schema alone, the same model gets "
+        f"{base['answerable_correct']} of {base['answerable_total']} right; the knowledge cards make the difference. "
+        "Full write-up: docs/rag-eval.md."
+    )
+else:
+    st.info("No evaluation results yet. Run `python rag/eval/run_eval.py`.")
+
+st.subheader("Runs free, on one laptop")
+st.markdown(
+    "PostgreSQL in Docker, the language model (`qwen2.5:7b`) and embeddings (`nomic-embed-text`) in Ollama "
+    "on the local GPU. No paid API, and no data leaves the machine."
+)
