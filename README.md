@@ -186,6 +186,10 @@ See [`rag/README.md`](rag/README.md) for the full design.
 Every query runs as the read-only database user. A status panel shows whether the database and the
 local model are reachable, and it tells you the fix when one isn't.
 
+![The web app: overview, a question answered with its SQL, and a blocked delete](docs/screenshots/app-demo.gif)
+
+*Recorded on a laptop GPU. The wait for the first answer (about 14 s) is shortened in the GIF.*
+
 ![Overview page](docs/screenshots/app-overview.png)
 
 ![Ask the data page](docs/screenshots/app-ask.png)
