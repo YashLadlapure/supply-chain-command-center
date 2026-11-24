@@ -192,7 +192,27 @@ local model are reachable, and it tells you the fix when one isn't.
 
 ## Run it locally
 
-Requirements: Python 3.11+, PostgreSQL, and Power BI Desktop (to open the report).
+Everything here is free. You need Python 3.11+, and either Docker or your own PostgreSQL. Power BI Desktop is only needed for the report.
+
+### Quick start with Docker
+
+Docker starts PostgreSQL with the tables, data, views and read-only user already created.
+
+```bash
+copy .env.example .env             # macOS/Linux: cp .env.example .env
+                                   # then set DB_PASSWORD and RAG_DB_PASSWORD
+docker compose up -d               # first start loads the data (a few seconds)
+
+python -m venv .venv
+.venv\Scripts\activate             # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+If port 5432 is already in use on your machine, set `DB_PORT` in `.env` (for example `5433`); Docker and the
+Python code both read it. `docker compose down -v` deletes the database so the next start rebuilds it.
+Then continue with [the web app steps](#web-app-and-ask-the-data) below.
+
+### With your own PostgreSQL
 
 ```bash
 python -m venv .venv
@@ -219,13 +239,24 @@ Or, once the database exists and `.env` is filled in, run the schema, load, view
 python run_pipeline.py              # add --regenerate to rebuild the CSVs first
 ```
 
-Then run any file in `sql/queries/`, or open the report:
+Then create the read-only user for the question tool (see [`rag/README.md`](rag/README.md)):
+
+```bash
+psql -U postgres -d supply_chain -v reader_password=YOUR_PASSWORD -f rag/setup_reader.sql
+```
+
+### Power BI report
+
+Run any file in `sql/queries/`, or open the report:
 
 1. Open `powerbi/SupplyChainCommandCenter.pbip` in Power BI Desktop.
 2. If your database isn't `localhost` / `supply_chain`, change the values in **Transform data → Edit parameters**.
 3. Click **Refresh** and enter your PostgreSQL user and password when asked.
 
-To use the web app and "Ask the data", you also need [Ollama](https://ollama.com) (free) with two models. You also need the read-only user and the card index (see [`rag/README.md`](rag/README.md)):
+### Web app and Ask the data
+
+You also need [Ollama](https://ollama.com) (free) with two models. `qwen2.5:7b` needs about 5 GB of memory;
+a GPU makes answers much faster.
 
 ```bash
 ollama pull qwen2.5:7b
@@ -270,6 +301,8 @@ A single question also works from the terminal: `python rag/ask.py "What is our 
 │   ├── validation-log.md     # SQL vs DAX comparison
 │   ├── rag-eval.md           # how the question tool was scored
 │   └── screenshots/          # report and app screenshots
+├── docker/init-db.sh         # loads the database on the first `docker compose up`
+├── docker-compose.yml        # PostgreSQL with the data already loaded
 ├── run_pipeline.py           # rebuilds the database in one command
 ├── requirements.txt
 └── .env.example              # database settings template

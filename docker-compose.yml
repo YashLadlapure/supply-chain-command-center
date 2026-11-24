@@ -1,0 +1,33 @@
+# PostgreSQL with the supply_chain data already loaded.
+#
+#   copy .env.example .env      (set DB_PASSWORD and RAG_DB_PASSWORD)
+#   docker compose up -d
+#
+# The first start creates the tables, loads the CSVs in data/seed, builds the
+# views and creates the read-only rag_reader user. The data is kept in a named
+# volume; "docker compose down -v" deletes it so the next start rebuilds it.
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: supply_chain
+      RAG_DB_PASSWORD: ${RAG_DB_PASSWORD:?Set RAG_DB_PASSWORD in .env}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+      - ./sql:/repo/sql:ro
+      - ./data/seed:/repo/data/seed:ro
+      - ./rag/setup_reader.sql:/repo/rag/setup_reader.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d supply_chain"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
