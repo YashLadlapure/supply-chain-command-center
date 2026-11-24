@@ -26,6 +26,10 @@ CHAT_MODEL = "qwen2.5:7b"
 MIN_SIMILARITY = 0.45  # below this, no card is close enough; tune it with the test set
 
 
+class ModelUnavailable(RuntimeError):
+    """Ollama could not be reached, so no SQL can be written."""
+
+
 def generate(question, cards, error=None):
     """Ask the model for SQL. Returns the parsed JSON reply."""
     notes = "\n\n".join(f"### {card['title']}\n{card['content']}" for card in cards)
@@ -44,8 +48,8 @@ def generate(question, cards, error=None):
             },
             timeout=180,
         )
-    except requests.ConnectionError:
-        raise SystemExit(f"Ollama is not running at {OLLAMA_URL}. Start the Ollama app and try again.")
+    except requests.ConnectionError as exc:
+        raise ModelUnavailable(f"Ollama is not running at {OLLAMA_URL}. Start the Ollama app and try again.") from exc
     response.raise_for_status()
     return json.loads(response.json()["message"]["content"])
 
@@ -105,4 +109,8 @@ def ask(question, use_retrieval=True):
 
 
 if __name__ == "__main__":
-    print(json.dumps(ask(" ".join(sys.argv[1:]) or "What is our OTIF?"), indent=2, default=str))
+    try:
+        result = ask(" ".join(sys.argv[1:]) or "What is our OTIF?")
+    except ModelUnavailable as exc:
+        raise SystemExit(str(exc))
+    print(json.dumps(result, indent=2, default=str))
