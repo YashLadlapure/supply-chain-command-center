@@ -325,6 +325,12 @@ A single question also works from the terminal: `python rag/ask.py "What is our 
 - Add seasonal demand and supplier-specific lead-time patterns.
 - Publish to Power BI Service with scheduled refresh.
 
+## Related project
+
+[`reorder-planner/`](reorder-planner) takes the same question to real data: it cleans about a million lines of a
+public retail dataset (UCI Online Retail II) and builds weekly demand views, with forecasting and a reorder plan
+to follow. It is a work in progress and has its own README and tests.
+
 ## License
 
 [MIT](LICENSE)
