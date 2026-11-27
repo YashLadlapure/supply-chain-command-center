@@ -2,6 +2,7 @@
 
 An end-to-end supply-chain analytics project: Python generates a year of realistic operations data, PostgreSQL models it, SQL calculates the KPIs, and Power BI reports them. A natural-language query tool answers plain-English questions against the same database with checked, read-only SQL, and a local web app puts the KPIs and the question box in one place.
 
+[![Tests](https://github.com/YashLadlapure/supply-chain-command-center/actions/workflows/tests.yml/badge.svg)](https://github.com/YashLadlapure/supply-chain-command-center/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Power BI](https://img.shields.io/badge/Power%20BI-DAX-F2C811?logo=powerbi&logoColor=black)
