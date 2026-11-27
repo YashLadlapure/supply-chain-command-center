@@ -1,0 +1,27 @@
+name: Tests
+
+# Runs the test suite on every push to main and on every pull request.
+# The database and model tests skip themselves when PostgreSQL or Ollama are not running,
+# so this checks the SQL guard and the app's answer logic.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
