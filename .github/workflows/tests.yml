@@ -1,8 +1,10 @@
 name: Tests
 
-# Runs the test suite on every push to main and on every pull request.
-# The database and model tests skip themselves when PostgreSQL or Ollama are not running,
-# so this checks the SQL guard and the app's answer logic.
+# Runs on every push to main and on every pull request.
+# It starts a real PostgreSQL database, rebuilds the whole pipeline from the committed CSVs
+# (tables, data, views and the 12 data-quality checks), creates the read-only user, and then runs
+# every test, including the ones that check the KPIs against the values validated in
+# docs/validation-log.md. The tests that need the Ollama model are not run here: they skip themselves.
 
 on:
   push:
@@ -12,6 +14,32 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # A throwaway database that exists only for this run. These passwords protect nothing real.
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+          POSTGRES_DB: supply_chain
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d supply_chain"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: ci-only-not-a-secret
+      DB_NAME: supply_chain
+      RAG_DB_USER: rag_reader
+      RAG_DB_PASSWORD: ci-only-reader-not-a-secret
+
     steps:
       - uses: actions/checkout@v4
 
@@ -23,5 +51,18 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Rebuild the database (tables, data, views, quality checks)
+        run: python run_pipeline.py
+
+      - name: Create the read-only user
+        env:
+          PGPASSWORD: ${{ env.DB_PASSWORD }}
+        run: >-
+          psql -h localhost -U postgres -d supply_chain
+          -v reader_password="$RAG_DB_PASSWORD" -f rag/setup_reader.sql
+
       - name: Run tests
-        run: python -m pytest -q
+        env:
+          # Without this, the KPI tests would skip quietly if the database setup broke
+          REQUIRE_DATABASE: "1"
+        run: python -m pytest -q -rs
