@@ -150,9 +150,16 @@
 }
 .sc-attention-item strong { display: block; font-size: 1.5rem; font-weight: 620; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .sc-attention-item span { color: var(--ink-soft); font-size: 0.9rem; }
-.sc-attention-item--bad { border-left: 4px solid #dc2626; }
-.sc-attention-item--warn { border-left: 4px solid #d97706; }
-.sc-attention-item--ok { border-left: 4px solid #16a34a; }
+/* Severity is a small dot beside the label (the label itself says what is wrong), not a coloured card edge */
+.sc-attention-item { --tone: #94a3b8; }
+.sc-attention-item--bad { --tone: #dc2626; }
+.sc-attention-item--warn { --tone: #d97706; }
+.sc-attention-item--ok { --tone: #16a34a; }
+.sc-attention-item span { display: flex; align-items: center; gap: 0.5rem; }
+.sc-attention-item span::before {
+  content: ""; flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent);
+}
 
 .sc-answer-value { font-size: 2.6rem; font-weight: 640; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .sc-answer-label { color: var(--ink-soft); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
