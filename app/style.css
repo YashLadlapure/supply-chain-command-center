@@ -1,0 +1,182 @@
+/* Glass theme for the Streamlit app, loaded by ui.inject_css().
+   It targets Streamlit's own data-testid hooks, so it is written for the pinned streamlit==1.67.0. */
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text",
+    "Segoe UI", system-ui, sans-serif;
+  --ink: #0b1220;
+  --ink-soft: #334155;
+  --teal: #0f766e;
+  --teal-soft: rgba(15, 118, 110, 0.13);
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-edge: rgba(255, 255, 255, 0.78);
+  --line: rgba(15, 23, 42, 0.09);
+  --shadow: 0 8px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-lift: 0 14px 38px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --radius: 20px;
+  --blur: blur(22px) saturate(180%);
+}
+
+/* ---------- Page background: a soft, fixed gradient for the glass to sit on ---------- */
+.stApp,
+[data-testid="stAppViewContainer"] {
+  background:
+    radial-gradient(46rem 36rem at 6% -6%, #8fe3cd 0%, transparent 62%),
+    radial-gradient(44rem 36rem at 100% 0%, #a3c1ff 0%, transparent 60%),
+    radial-gradient(46rem 40rem at 70% 112%, #d2bdff 0%, transparent 62%),
+    radial-gradient(34rem 28rem at -4% 100%, #ffd5c2 0%, transparent 64%),
+    #eaf1f7;
+  background-attachment: fixed;
+  color: var(--ink);
+}
+/* The top bar holds the sidebar toggle, so it gets its own frosted layer instead of letting content show through */
+[data-testid="stHeader"] {
+  background: rgba(238, 244, 248, 0.55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+[data-testid="stMainBlockContainer"] { padding-top: 2.6rem; max-width: 1240px; }
+
+/* ---------- Type ---------- */
+/* Icons (Material symbols in expanders, buttons, nav) need their own icon font, so they are left out */
+.stApp :is(div, p, span, label, h1, h2, h3, h4, li, a, small, button, input, textarea, th, td):not([data-testid*="Icon"]) {
+  font-family: var(--font);
+}
+.stApp h1 { font-size: 2.6rem; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; padding-bottom: 0.4rem; }
+.stApp h2 { font-size: 1.7rem; font-weight: 620; letter-spacing: -0.02em; }
+.stApp h3 { font-size: 1.3rem; font-weight: 620; letter-spacing: -0.015em; }
+/* Streamlit fades captions; keep them at full strength so they stay readable on the glass */
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] * { color: var(--ink-soft); opacity: 1; font-size: 0.92rem; }
+.stApp [data-testid="stMarkdownContainer"] p, .stApp [data-testid="stMarkdownContainer"] li { color: var(--ink); }
+
+/* ---------- Glass surfaces ---------- */
+.stApp :is([data-testid="stMetric"], [data-testid="stVerticalBlockBorderWrapper"],
+           [data-testid="stChatMessage"], [data-testid="stExpander"]) {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.stApp [data-testid="stMetric"] { padding: 1.1rem 1.3rem; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.stApp [data-testid="stMetric"]:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.stApp [data-testid="stVerticalBlockBorderWrapper"] { padding: 0.6rem 0.9rem; }
+.stApp [data-testid="stExpander"] details { border: 0; background: transparent; }
+.stApp [data-testid="stAlert"] {
+  border-radius: 16px;
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* KPI cards */
+.stApp [data-testid="stMetricLabel"] {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft);
+}
+.stApp [data-testid="stMetricValue"] {
+  font-size: 2.3rem; font-weight: 620; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Sidebar ---------- */
+[data-testid="stSidebar"] {
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-right: 1px solid var(--glass-edge);
+}
+[data-testid="stSidebarContent"] { background: transparent; }
+[data-testid="stSidebarNavLink"] { border-radius: 12px; }
+[data-testid="stSidebarNavLink"][aria-current="page"] { background: var(--teal-soft); font-weight: 600; }
+
+/* ---------- Controls ---------- */
+.stApp [data-testid^="stBaseButton-secondary"],
+.stApp [data-testid^="stBaseButton-pills"] {
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.stApp [data-testid^="stBaseButton-secondary"]:hover,
+.stApp [data-testid^="stBaseButton-pills"]:hover {
+  transform: translateY(-1px); box-shadow: var(--shadow); border-color: var(--teal); background: #fff;
+}
+.stApp [data-testid="stBaseButton-pillsActive"] { background: var(--teal-soft); border-color: var(--teal); color: var(--ink); }
+.stApp :is(button, [role="button"], a, input, textarea):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+[data-testid="stBottom"], [data-testid="stBottom"] > div { background: transparent; }
+.stApp [data-testid="stChatInput"] {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-edge);
+  border-radius: 26px;
+  box-shadow: var(--shadow);
+}
+.stApp [data-testid="stCode"] pre, .stApp [data-testid="stCode"] code { border-radius: 14px; }
+
+/* ---------- Small pieces built by ui.py ---------- */
+.sc-brand { display: flex; align-items: center; gap: 0.75rem; margin: 0.2rem 0 0.4rem; }
+.sc-logo {
+  width: 2.5rem; height: 2.5rem; border-radius: 0.8rem; display: flex; align-items: flex-end; justify-content: center;
+  gap: 0.18rem; padding: 0.55rem 0.5rem;
+  background: linear-gradient(145deg, #14b8a6, #0f766e 60%, #115e59);
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.sc-logo b { width: 0.28rem; border-radius: 0.2rem; background: #fff; }
+.sc-logo b:nth-child(1) { height: 0.7rem; opacity: 0.75; }
+.sc-logo b:nth-child(2) { height: 1.1rem; }
+.sc-logo b:nth-child(3) { height: 0.9rem; opacity: 0.85; }
+.sc-brand-name { font-weight: 650; letter-spacing: -0.01em; line-height: 1.15; }
+.sc-brand-sub { color: var(--ink-soft); font-size: 0.8rem; }
+
+.sc-chip {
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.75rem; margin: 0.15rem 0.3rem 0.15rem 0;
+  border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line);
+  font-size: 0.82rem; font-weight: 500; color: var(--ink);
+}
+.sc-chip i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #94a3b8; flex: none; }
+.sc-chip--ok i { background: #16a34a; }
+.sc-chip--warn i { background: #d97706; }
+.sc-chip--bad i { background: #dc2626; }
+
+.sc-eyebrow { color: var(--ink-soft); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin: 0.6rem 0 0.2rem; }
+.sc-attention { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.4rem 0 1.4rem; }
+.sc-attention-item {
+  flex: 1 1 14rem; padding: 0.9rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--glass-edge);
+  background: var(--glass); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.sc-attention-item strong { display: block; font-size: 1.5rem; font-weight: 620; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sc-attention-item span { color: var(--ink-soft); font-size: 0.9rem; }
+.sc-attention-item--bad { border-left: 4px solid #dc2626; }
+.sc-attention-item--warn { border-left: 4px solid #d97706; }
+.sc-attention-item--ok { border-left: 4px solid #16a34a; }
+
+.sc-answer-value { font-size: 2.6rem; font-weight: 640; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.sc-answer-label { color: var(--ink-soft); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .stApp h1 { font-size: 1.9rem; }
+  [data-testid="stMainBlockContainer"] { padding: 1.4rem 1rem; }
+  .stApp [data-testid="stMetricValue"] { font-size: 1.9rem; }
+}
+
+/* ---------- Fallbacks: solid cards when blur is missing or the user asks for less transparency ---------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .stApp :is([data-testid="stMetric"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"],
+             [data-testid="stExpander"], .sc-attention-item, [data-testid="stChatInput"]) { background: rgba(255, 255, 255, 0.95); }
+  [data-testid="stSidebar"] { background: rgba(255, 255, 255, 0.95); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .stApp :is([data-testid="stMetric"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"],
+             [data-testid="stExpander"], .sc-attention-item, [data-testid="stChatInput"]) {
+    background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  [data-testid="stSidebar"] { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stApp * { transition: none !important; animation: none !important; }
+}
