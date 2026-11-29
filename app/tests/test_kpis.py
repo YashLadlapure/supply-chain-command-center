@@ -1,8 +1,11 @@
 """The app's KPI queries must return the values validated in docs/validation-log.md.
 
 This keeps the app's copy of the KPI SQL in line with the SQL scripts and Power BI.
-The tests are skipped when the database isn't running.
+The tests are skipped when the database isn't running, unless REQUIRE_DATABASE is set (the GitHub
+Actions run sets it), in which case an unreachable database is an error instead of a quiet skip.
 """
+
+import os
 
 import pytest
 
@@ -11,6 +14,8 @@ from db import connect
 try:
     connect(read_only=True).close()
 except (Exception, SystemExit):
+    if os.getenv("REQUIRE_DATABASE"):
+        raise
     pytest.skip("database not reachable", allow_module_level=True)
 
 from data import kpis  # noqa: E402
