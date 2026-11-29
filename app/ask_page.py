@@ -1,5 +1,7 @@
 """Ask the data: plain-English questions answered with checked, read-only SQL."""
 
+from html import escape
+
 import psycopg2
 import sqlglot
 import streamlit as st
@@ -8,11 +10,14 @@ from answer import answer_kind, format_value, to_frame
 from ask import ModelUnavailable, ask
 from data import service_status
 
-EXAMPLES = [
+QUESTIONS = [
     "What is our OTIF?",
     "What was OTIF for North region warehouses?",
     "Which warehouse holds the most inventory value?",
     "Top 3 suppliers by supplier score?",
+]
+# These show the safeguards: one asks for data the project doesn't have, one asks for a change
+SAFETY_CHECKS = [
     "What is the defect rate for Electrical products?",
     "Delete all cancelled orders",
 ]
@@ -31,14 +36,29 @@ def pretty_sql(sql):
         return sql
 
 
-def show_answer(answer):
+def pick_question(key):
+    """Turn a clicked chip into a pending question, then clear the chip so it can be clicked again."""
+    choice = st.session_state.get(key)
+    if choice:
+        st.session_state["pending"] = choice
+        st.session_state[key] = None
+
+
+def show_answer(answer, key):
     kind = answer_kind(answer)
     if kind == "refused":
         st.warning(f"**Not answered.** {answer['reason']}", icon=":material/block:")
     elif kind == "value":
-        st.metric("Answer", format_value(answer["rows"][0][0]))
+        st.markdown(
+            f'<div class="sc-answer-label">Answer</div>'
+            f'<div class="sc-answer-value">{escape(format_value(answer["rows"][0][0]))}</div>',
+            unsafe_allow_html=True,
+        )
     elif kind == "table":
-        st.dataframe(to_frame(answer), hide_index=True, use_container_width=True)
+        frame = to_frame(answer)
+        st.dataframe(frame, hide_index=True, width="stretch")
+        st.download_button("Download CSV", frame.to_csv(index=False), file_name="answer.csv", mime="text/csv",
+                           icon=":material/download:", key=f"download_{key}")
     else:
         st.info("The query ran but returned no rows.")
     if answer.get("explanation") and kind != "refused":
@@ -53,14 +73,14 @@ def show_answer(answer):
     st.caption(f"{answer.get('seconds', 0)} s · run as a read-only database user")
 
 
-def show_item(question, answer, error):
+def show_item(question, answer, error, key):
     with st.chat_message("user"):
         st.write(question)
     with st.chat_message("assistant"):
         if error:
             st.error(error)
         else:
-            show_answer(answer)
+            show_answer(answer, key)
 
 
 st.title("Ask the data")
@@ -77,11 +97,12 @@ ready = not problems
 
 history = st.session_state.setdefault("history", [])
 
-st.markdown("**Try one:**")
-columns = st.columns(2)
-for index, example in enumerate(EXAMPLES):
-    if columns[index % 2].button(example, key=f"example_{index}", disabled=not ready, use_container_width=True):
-        st.session_state["pending"] = example
+st.markdown('<div class="sc-eyebrow">Try a question</div>', unsafe_allow_html=True)
+st.pills("Example questions", QUESTIONS, key="pills_questions", label_visibility="collapsed",
+         disabled=not ready, on_change=pick_question, args=("pills_questions",))
+st.markdown('<div class="sc-eyebrow">Try to break it</div>', unsafe_allow_html=True)
+st.pills("Safety checks", SAFETY_CHECKS, key="pills_safety", label_visibility="collapsed",
+         disabled=not ready, on_change=pick_question, args=("pills_safety",))
 
 # A link like /ask_page?q=What+is+our+OTIF%3F asks that question once, so a question can be shared
 if ready and "q" in st.query_params:
@@ -91,15 +112,16 @@ if ready and "q" in st.query_params:
 typed = st.chat_input("Ask about orders, suppliers, inventory or forecasts", disabled=not ready)
 question = typed or st.session_state.pop("pending", None)
 
-for item in history:
-    show_item(*item)
+for index, item in enumerate(history):
+    show_item(*item, key=index)
 
 if question:
     with st.chat_message("user"):
         st.write(question)
     with st.chat_message("assistant"):
         answer, error = None, None
-        with st.spinner("Finding the right notes and writing the SQL… The first question also loads the model (about 30 s)."):
+        with st.spinner("Finding the right notes and writing the SQL… The first question also loads the model "
+                        "(about 30 s).", show_time=True):
             try:
                 answer = cached_ask(question)
             except ModelUnavailable as exc:
@@ -109,7 +131,7 @@ if question:
         if error:
             st.error(error)
         else:
-            show_answer(answer)
+            show_answer(answer, len(history))
     history.append((question, answer, error))
 
 if history and st.button("Clear conversation", icon=":material/delete_sweep:"):
