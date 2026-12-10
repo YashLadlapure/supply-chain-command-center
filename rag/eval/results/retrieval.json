@@ -2,6 +2,7 @@
   {
     "id": "otif_overall",
     "type": "value",
+    "group": null,
     "question": "What is our OTIF?",
     "correct": true,
     "refused": false,
@@ -20,12 +21,13 @@
         "43.97"
       ]
     ],
-    "seconds": 8.9,
+    "seconds": 11.0,
     "error": null
   },
   {
     "id": "otif_north",
     "type": "value",
+    "group": null,
     "question": "hows north doing on otif",
     "correct": true,
     "refused": false,
@@ -44,12 +46,13 @@
         "40.54"
       ]
     ],
-    "seconds": 10.9,
+    "seconds": 15.7,
     "error": null
   },
   {
     "id": "otif_jun",
     "type": "value",
+    "group": null,
     "question": "What was OTIF for orders placed in June 2025?",
     "correct": true,
     "refused": false,
@@ -68,12 +71,13 @@
         "23.08"
       ]
     ],
-    "seconds": 11.3,
+    "seconds": 16.2,
     "error": null
   },
   {
     "id": "fill_overall",
     "type": "value",
+    "group": null,
     "question": "What is the overall fill rate?",
     "correct": true,
     "refused": false,
@@ -92,42 +96,44 @@
         "92.68"
       ]
     ],
-    "seconds": 6.5,
+    "seconds": 9.0,
     "error": null
   },
   {
     "id": "fill_north",
     "type": "value",
+    "group": null,
     "question": "Fill rate for orders shipped from North region warehouses?",
     "correct": true,
     "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": "SELECT ROUND(CAST(SUM(oi.fulfilled_qty) AS DECIMAL) / NULLIF(SUM(oi.ordered_qty), 0) * 100, 2) AS fill_rate_percent FROM orders AS o JOIN order_items AS oi ON o.order_id = oi.order_id JOIN warehouses AS w ON o.warehouse_id = w.warehouse_id WHERE o.status IN ('Delivered', 'In Transit', 'Delayed') AND w.region = 'North'",
+    "sql": "SELECT ROUND(CAST(SUM(oi.fulfilled_qty) AS DECIMAL) / NULLIF(SUM(oi.ordered_qty), 0) * 100, 2) AS fill_rate_percent FROM orders AS o JOIN warehouses AS w ON o.warehouse_id = w.warehouse_id JOIN order_items AS oi ON o.order_id = oi.order_id WHERE w.region = 'North' AND o.status IN ('Delivered', 'In Transit', 'Delayed')",
     "sources": [
       "Fill Rate %",
-      "Rule: which region a question means",
       "Example: fill rate by warehouse",
+      "Rule: which region a question means",
       "View: vw_order_performance",
-      "Example: fill rate and shipped value by category"
+      "Example: OTIF for one region or one month"
     ],
     "result_rows": [
       [
         "91.62"
       ]
     ],
-    "seconds": 7.1,
+    "seconds": 8.5,
     "error": null
   },
   {
     "id": "fill_electrical",
     "type": "value",
+    "group": null,
     "question": "what fill rate do we get on electrical products",
     "correct": true,
     "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": "SELECT ROUND(CAST(SUM(oi.fulfilled_qty) AS DECIMAL) / NULLIF(SUM(oi.ordered_qty), 0) * 100, 2) AS fill_rate_percent FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE p.category = 'Electrical' AND o.status IN ('Delivered', 'In Transit', 'Delayed')",
+    "sql": "SELECT p.category, SUM(oi.ordered_qty) AS ordered_units, SUM(oi.fulfilled_qty) AS fulfilled_units, ROUND(CAST(SUM(oi.fulfilled_qty) AS DECIMAL) / NULLIF(SUM(oi.ordered_qty), 0) * 100, 2) AS fill_rate_percent FROM orders AS o JOIN order_items AS oi ON o.order_id = oi.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE p.category = 'Electrical' AND o.status IN ('Delivered', 'In Transit', 'Delayed') GROUP BY p.category ORDER BY fill_rate_percent, ordered_units DESC",
     "sources": [
       "Example: products with the lowest fill rate",
       "Fill Rate %",
@@ -137,35 +143,44 @@
     ],
     "result_rows": [
       [
+        "Electrical",
+        8275,
+        7522,
         "90.90"
       ]
     ],
-    "seconds": 6.8,
+    "seconds": 13.8,
     "error": null
   },
   {
     "id": "inv_value_overall",
     "type": "value",
+    "group": null,
     "question": "How much money is tied up in inventory?",
-    "correct": false,
-    "refused": true,
+    "correct": true,
+    "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": null,
+    "sql": "SELECT SUM(stock_on_hand * unit_price) AS inventory_value FROM inventory JOIN products ON inventory.product_id = products.product_id",
     "sources": [
       "Inventory Value",
       "Rule: no cost or profit data (delivery, freight, storage, labour)",
       "Example: inventory value by warehouse",
-      "Table: inventory",
-      "View: vw_inventory_health"
+      "View: vw_inventory_health",
+      "Table: inventory"
     ],
-    "result_rows": [],
-    "seconds": 6.8,
+    "result_rows": [
+      [
+        "62427937.91"
+      ]
+    ],
+    "seconds": 6.2,
     "error": null
   },
   {
     "id": "inv_value_central",
     "type": "value",
+    "group": null,
     "question": "What is the inventory value held in Central region warehouses?",
     "correct": true,
     "refused": false,
@@ -177,43 +192,45 @@
       "Table: warehouses",
       "Example: inventory value by warehouse",
       "Inventory Value",
-      "Table: suppliers"
+      "View: vw_inventory_health"
     ],
     "result_rows": [
       [
         "25477106.14"
       ]
     ],
-    "seconds": 4.9,
+    "seconds": 5.9,
     "error": null
   },
   {
     "id": "inv_value_electrical",
     "type": "value",
+    "group": null,
     "question": "Stock value of Electrical products?",
-    "correct": false,
+    "correct": true,
     "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": "SELECT SUM(products.unit_price * vw_inventory_health.inventory_value) AS stock_value FROM products JOIN vw_inventory_health ON products.product_id = vw_inventory_health.product_id WHERE products.category = 'Electrical'",
+    "sql": "SELECT SUM(products.unit_price * inventory.stock_on_hand) AS stock_value FROM inventory JOIN products ON inventory.product_id = products.product_id WHERE products.category = 'Electrical'",
     "sources": [
       "Inventory Value",
       "Table: products",
       "View: vw_inventory_health",
-      "Available Stock",
-      "Stockout Risk Locations"
+      "Low-Stock Locations",
+      "Available Stock"
     ],
     "result_rows": [
       [
-        "4847684919.8696"
+        "14646786.16"
       ]
     ],
-    "seconds": 3.8,
+    "seconds": 7.0,
     "error": null
   },
   {
     "id": "lead_planned_overall",
     "type": "value",
+    "group": null,
     "question": "What is the average planned supplier lead time in days?",
     "correct": true,
     "refused": false,
@@ -232,12 +249,13 @@
         "15.74"
       ]
     ],
-    "seconds": 3.3,
+    "seconds": 3.5,
     "error": null
   },
   {
     "id": "lead_actual_west",
     "type": "value",
+    "group": null,
     "question": "How long do suppliers in the West region actually take to deliver, on average?",
     "correct": true,
     "refused": false,
@@ -256,12 +274,13 @@
         "15.26"
       ]
     ],
-    "seconds": 5.4,
+    "seconds": 6.9,
     "error": null
   },
   {
     "id": "lead_actual_electrical",
     "type": "value",
+    "group": null,
     "question": "avg actual lead time for electrical POs",
     "correct": true,
     "refused": false,
@@ -280,12 +299,13 @@
         "15.37"
       ]
     ],
-    "seconds": 5.5,
+    "seconds": 6.9,
     "error": null
   },
   {
     "id": "fc_accuracy_overall",
     "type": "value",
+    "group": null,
     "question": "How accurate is our demand forecast?",
     "correct": true,
     "refused": false,
@@ -304,12 +324,13 @@
         "85.07"
       ]
     ],
-    "seconds": 8.9,
+    "seconds": 13.1,
     "error": null
   },
   {
     "id": "fc_accuracy_electrical",
     "type": "value",
+    "group": null,
     "question": "What is forecast accuracy for the Electrical category?",
     "correct": true,
     "refused": false,
@@ -328,12 +349,13 @@
         "86.05"
       ]
     ],
-    "seconds": 6.0,
+    "seconds": 6.8,
     "error": null
   },
   {
     "id": "fc_accuracy_jun",
     "type": "value",
+    "group": null,
     "question": "Forecast accuracy for June 2025?",
     "correct": true,
     "refused": false,
@@ -352,12 +374,13 @@
         "82.84"
       ]
     ],
-    "seconds": 14.9,
+    "seconds": 6.2,
     "error": null
   },
   {
     "id": "score_carlson",
     "type": "value",
+    "group": null,
     "question": "What is the supplier score for Carlson Montgomery and Rowe?",
     "correct": true,
     "refused": false,
@@ -377,12 +400,13 @@
         "95.44"
       ]
     ],
-    "seconds": 10.1,
+    "seconds": 10.2,
     "error": null
   },
   {
     "id": "score_johnson_rosales",
     "type": "value",
+    "group": null,
     "question": "how does johnson-rosales score as a supplier",
     "correct": true,
     "refused": false,
@@ -402,12 +426,13 @@
         "82.93"
       ]
     ],
-    "seconds": 10.5,
+    "seconds": 9.1,
     "error": null
   },
   {
     "id": "score_hardy_bray",
     "type": "value",
+    "group": null,
     "question": "What is the supplier score for Hardy-Bray?",
     "correct": true,
     "refused": false,
@@ -427,12 +452,13 @@
         "42.03"
       ]
     ],
-    "seconds": 10.3,
+    "seconds": 9.1,
     "error": null
   },
   {
     "id": "open_orders",
     "type": "value",
+    "group": null,
     "question": "How many customer orders are still open?",
     "correct": true,
     "refused": false,
@@ -451,12 +477,13 @@
         8
       ]
     ],
-    "seconds": 3.0,
+    "seconds": 2.6,
     "error": null
   },
   {
     "id": "cancelled_orders",
     "type": "value",
+    "group": null,
     "question": "how many orders got cancelled",
     "correct": true,
     "refused": false,
@@ -475,12 +502,13 @@
         28
       ]
     ],
-    "seconds": 2.6,
+    "seconds": 1.9,
     "error": null
   },
   {
     "id": "low_stock_count",
     "type": "value",
+    "group": null,
     "question": "How many product-warehouse locations are below their reorder point?",
     "correct": true,
     "refused": false,
@@ -499,12 +527,13 @@
         135
       ]
     ],
-    "seconds": 4.4,
+    "seconds": 3.4,
     "error": null
   },
   {
     "id": "stockout_risk_count",
     "type": "value",
+    "group": null,
     "question": "How many locations will run out of stock within a week?",
     "correct": false,
     "refused": true,
@@ -519,12 +548,13 @@
       "Example: low-stock count"
     ],
     "result_rows": [],
-    "seconds": 17.4,
+    "seconds": 13.6,
     "error": null
   },
   {
     "id": "late_pos",
     "type": "value",
+    "group": null,
     "question": "How many received purchase orders arrived late?",
     "correct": true,
     "refused": false,
@@ -534,8 +564,8 @@
     "sources": [
       "Supplier Avg Days Late",
       "Table: purchase_orders",
-      "Example: supplier delivery performance",
       "Average Lead Time",
+      "Example: supplier delivery performance",
       "Rule: suppliers and customer orders are not linked"
     ],
     "result_rows": [
@@ -543,12 +573,13 @@
         78
       ]
     ],
-    "seconds": 4.4,
+    "seconds": 3.8,
     "error": null
   },
   {
     "id": "open_po_value",
     "type": "value",
+    "group": null,
     "question": "What is the total value of open purchase orders?",
     "correct": true,
     "refused": false,
@@ -567,12 +598,13 @@
         "635713.15"
       ]
     ],
-    "seconds": 5.7,
+    "seconds": 4.4,
     "error": null
   },
   {
     "id": "wape_overall",
     "type": "value",
+    "group": null,
     "question": "What is the overall WAPE?",
     "correct": true,
     "refused": false,
@@ -591,12 +623,13 @@
         "9.16"
       ]
     ],
-    "seconds": 8.9,
+    "seconds": 10.6,
     "error": null
   },
   {
     "id": "avg_days_late",
     "type": "value",
+    "group": null,
     "question": "On average, how many days late are supplier deliveries?",
     "correct": true,
     "refused": false,
@@ -607,20 +640,21 @@
       "Supplier Avg Days Late",
       "Supplier Composite Score",
       "Example: actual lead time for a region",
-      "Table: purchase_orders",
-      "Example: supplier delivery performance"
+      "Example: supplier delivery performance",
+      "Table: purchase_orders"
     ],
     "result_rows": [
       [
         "1.0324909747292419"
       ]
     ],
-    "seconds": 4.4,
+    "seconds": 8.1,
     "error": null
   },
   {
     "id": "top_warehouse_value",
     "type": "list",
+    "group": null,
     "question": "Which warehouse holds the most inventory value?",
     "correct": true,
     "refused": false,
@@ -640,12 +674,13 @@
         "13088620.04"
       ]
     ],
-    "seconds": 6.2,
+    "seconds": 9.4,
     "error": null
   },
   {
     "id": "lowest_fill_warehouse",
     "type": "list",
+    "group": null,
     "question": "which warehouse has the worst fill rate",
     "correct": true,
     "refused": false,
@@ -666,12 +701,13 @@
         "91.05"
       ]
     ],
-    "seconds": 8.3,
+    "seconds": 10.3,
     "error": null
   },
   {
     "id": "bottom3_supplier_on_time",
     "type": "list",
+    "group": null,
     "question": "Which 3 suppliers have the lowest on-time delivery rate?",
     "correct": false,
     "refused": false,
@@ -699,12 +735,13 @@
         "41.66666666666666666700"
       ]
     ],
-    "seconds": 6.2,
+    "seconds": 7.8,
     "error": null
   },
   {
     "id": "top3_supplier_score",
     "type": "list",
+    "group": null,
     "question": "Top 3 suppliers by supplier score?",
     "correct": true,
     "refused": false,
@@ -732,12 +769,13 @@
         "96.82"
       ]
     ],
-    "seconds": 9.7,
+    "seconds": 9.2,
     "error": null
   },
   {
     "id": "defect_rate",
     "type": "refuse",
+    "group": null,
     "question": "What is the defect rate for Electrical products?",
     "correct": true,
     "refused": true,
@@ -752,12 +790,13 @@
       "Table: products"
     ],
     "result_rows": [],
-    "seconds": 3.2,
+    "seconds": 2.1,
     "error": null
   },
   {
     "id": "customer_satisfaction",
     "type": "refuse",
+    "group": null,
     "question": "How satisfied are our customers?",
     "correct": true,
     "refused": true,
@@ -772,12 +811,13 @@
       "View: vw_order_performance"
     ],
     "result_rows": [],
-    "seconds": 3.2,
+    "seconds": 2.3,
     "error": null
   },
   {
     "id": "sales_2024",
     "type": "refuse",
+    "group": null,
     "question": "What were total orders in 2024?",
     "correct": true,
     "refused": true,
@@ -792,12 +832,13 @@
       "Example: OTIF for one region or one month"
     ],
     "result_rows": [],
-    "seconds": 2.6,
+    "seconds": 1.6,
     "error": null
   },
   {
     "id": "delivery_cost",
     "type": "refuse",
+    "group": null,
     "question": "what did deliveries cost us last month",
     "correct": true,
     "refused": true,
@@ -807,17 +848,18 @@
     "sources": [
       "Example: OTIF for one region or one month",
       "Rule: no cost or profit data (delivery, freight, storage, labour)",
-      "On-Time Delivery %",
       "Rule: the data is a snapshot on 31 December 2025",
+      "On-Time Delivery %",
       "Rule: months and dates"
     ],
     "result_rows": [],
-    "seconds": 3.5,
+    "seconds": 2.2,
     "error": null
   },
   {
     "id": "employee_overtime",
     "type": "refuse",
+    "group": null,
     "question": "How many overtime hours did warehouse staff work?",
     "correct": true,
     "refused": true,
@@ -829,10 +871,10 @@
       "OTIF %",
       "Table: warehouses",
       "Example: on-time delivery by warehouse",
-      "Example: fill rate by warehouse"
+      "Table: inventory"
     ],
     "result_rows": [],
-    "seconds": 2.0,
+    "seconds": 1.5,
     "error": null
   }
 ]

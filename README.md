@@ -169,10 +169,12 @@ user that cannot write, and caps it with a timeout and a row limit. The guard is
 tests in [`rag/tests/`](rag/tests).
 
 **Measured.** The question set and scores are in [`docs/rag-eval.md`](docs/rag-eval.md). The
-knowledge cards lift the answerable score from 7 to 26 out of 30 over a schema-only baseline,
+knowledge cards lift the answerable score from 7 to 28 out of 30 over a schema-only baseline,
 and the tool refuses all 5 questions the data cannot answer. It meets all four targets:
-16 of 18 validated KPI slices, every refusal, no unsafe SQL, and under 10 seconds per answer.
-The honest results, including the few remaining misses, are in the write-up.
+18 of 18 validated KPI slices, every refusal, no unsafe SQL, and under 10 seconds per answer.
+A second set of casually worded questions, taken from a real session where the tool stumbled,
+scores 14 of 15 after the fixes (12 of 15 before). Scores move by a question or two between runs
+on a laptop GPU. The honest results, including the remaining misses, are in the write-up.
 
 See [`rag/README.md`](rag/README.md) for the full design.
 
