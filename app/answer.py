@@ -5,8 +5,14 @@ from decimal import Decimal
 import pandas as pd
 
 
+# A column whose name contains one of these holds a percentage (the data rules show percentages from 0 to 100)
+PERCENT_WORDS = ("percent", "pct", "rate", "accuracy")
+
+
 def answer_kind(answer):
-    """Return 'refused', 'empty', 'value' (one row, one number) or 'table'."""
+    """Return 'message' (small talk), 'refused', 'empty', 'value' (one row, one number) or 'table'."""
+    if answer.get("message"):
+        return "message"
     if answer.get("refused"):
         return "refused"
     rows = answer.get("rows") or []
@@ -17,15 +23,23 @@ def answer_kind(answer):
     return "table"
 
 
-def format_value(value):
-    """Show a single answer value the way a person would read it."""
+def format_value(value, column=None):
+    """Show a single answer value the way a person would read it.
+
+    When the column name says it is a percentage (otif_percent, fill_rate ...), a % sign is added.
+    There is no currency sign, because the data records no currency.
+    """
     try:
         number = float(value)
     except (TypeError, ValueError):
         return str(value)
     if number.is_integer() and abs(number) < 1e15:
-        return f"{int(number):,}"
-    return f"{number:,.2f}"
+        text = f"{int(number):,}"
+    else:
+        text = f"{number:,.2f}"
+    if column and any(word in column.lower() for word in PERCENT_WORDS):
+        text += "%"
+    return text
 
 
 def to_frame(answer):

@@ -161,7 +161,7 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent);
 }
 
-.sc-answer-value { font-size: 2.6rem; font-weight: 640; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.sc-answer-value { margin-bottom: 0.9rem; font-size: 2.6rem; font-weight: 640; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .sc-answer-label { color: var(--ink-soft); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* ---------- Phones ---------- */

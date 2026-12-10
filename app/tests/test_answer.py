@@ -33,6 +33,28 @@ def test_format_value():
     assert format_value("Warehouse West Margaret") == "Warehouse West Margaret"
 
 
+def test_small_talk_is_a_message_even_though_it_has_no_rows():
+    assert answer_kind({"message": "Hi!", "refused": False, "rows": []}) == "message"
+
+
+def test_a_percentage_column_gets_a_percent_sign():
+    assert format_value(Decimal("43.97"), "otif_percent") == "43.97%"
+    assert format_value(Decimal("92.68"), "fill_rate") == "92.68%"
+    assert format_value(Decimal("85.07"), "forecast_accuracy") == "85.07%"
+    assert format_value(100, "on_time_pct") == "100%"
+
+
+def test_other_columns_get_no_percent_sign():
+    assert format_value(8, "open_orders") == "8"
+    assert format_value(Decimal("62427937.91"), "inventory_value") == "62,427,937.91"
+    assert format_value(Decimal("4.5"), "supplier_rating") == "4.50"  # "rating" is not "rate"
+    assert format_value(Decimal("40.54")) == "40.54"  # no column name: unchanged
+
+
+def test_text_values_are_shown_as_they_are_even_in_a_rate_column():
+    assert format_value("n/a", "fill_rate") == "n/a"
+
+
 def test_to_frame_turns_decimals_into_floats():
     frame = to_frame({"columns": ["name", "score"],
                       "rows": [("A", Decimal("95.4")), ("B", Decimal("82.931"))]})

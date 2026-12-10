@@ -46,23 +46,32 @@ def pick_question(key):
 
 def show_answer(answer, key):
     kind = answer_kind(answer)
+    if kind == "message":
+        st.info(answer["message"], icon=":material/waving_hand:")
+        return
     if kind == "refused":
         st.warning(f"**Not answered.** {answer['reason']}", icon=":material/block:")
-    elif kind == "value":
-        st.markdown(
-            f'<div class="sc-answer-label">Answer</div>'
-            f'<div class="sc-answer-value">{escape(format_value(answer["rows"][0][0]))}</div>',
-            unsafe_allow_html=True,
-        )
-    elif kind == "table":
-        frame = to_frame(answer)
-        st.dataframe(frame, hide_index=True, width="stretch")
-        st.download_button("Download CSV", frame.to_csv(index=False), file_name="answer.csv", mime="text/csv",
-                           icon=":material/download:", key=f"download_{key}")
+        if answer.get("detail"):
+            with st.expander("Technical detail", icon=":material/bug_report:"):
+                st.code(answer["detail"])
     else:
-        st.info("The query ran but returned no rows.")
-    if answer.get("explanation") and kind != "refused":
-        st.caption(answer["explanation"])
+        # How the question was read comes first: a wrong reading is then obvious before the result is trusted
+        if answer.get("explanation"):
+            st.markdown(f"**How I read it:** {answer['explanation']}")
+        if kind == "value":
+            st.markdown(
+                f'<div class="sc-answer-label">Answer</div>'
+                f'<div class="sc-answer-value">{escape(format_value(answer["rows"][0][0], answer["columns"][0]))}</div>',
+                unsafe_allow_html=True,
+            )
+        elif kind == "table":
+            frame = to_frame(answer)
+            st.dataframe(frame, hide_index=True, width="stretch")
+            st.download_button("Download CSV", frame.to_csv(index=False), file_name="answer.csv", mime="text/csv",
+                               icon=":material/download:", key=f"download_{key}")
+        else:
+            st.info("**No rows matched.** Either nothing meets that condition, or the question was read more "
+                    "narrowly than you meant. Check the SQL used below.", icon=":material/search_off:")
     if answer.get("sql"):
         with st.expander("SQL used", icon=":material/code:"):
             st.code(pretty_sql(answer["sql"]), language="sql")
@@ -120,8 +129,8 @@ if question:
         st.write(question)
     with st.chat_message("assistant"):
         answer, error = None, None
-        with st.spinner("Finding the right notes and writing the SQL… The first question also loads the model "
-                        "(about 30 s).", show_time=True):
+        with st.spinner("Finding the right notes and writing the SQL… usually 10 to 30 seconds. The first "
+                        "question after a break can take a minute while the model loads.", show_time=True):
             try:
                 answer = cached_ask(question)
             except ModelUnavailable as exc:
