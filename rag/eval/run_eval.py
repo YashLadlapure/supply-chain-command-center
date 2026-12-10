@@ -10,10 +10,16 @@ A question is correct when:
   value   - the answer returns a number within `tolerance` of `expected`
   list    - the answer returns exactly these names, in this order
   refuse  - the answer refuses, because the data cannot cover it
+  rows    - the answer returns at least one row
+  message - the tool replies with a friendly message and does not run the model
 
 Results are written to rag/eval/results/ as JSON, and a summary is printed.
+
+To score another question file (retrieval mode only, results kept apart from the main summary):
+    python rag/eval/run_eval.py --questions rag/eval/questions_loose.yaml --label before
 """
 
+import argparse
 import json
 import sys
 from decimal import Decimal
@@ -53,10 +59,14 @@ def names_in_order(rows, how_many):
 def grade(question, answer):
     """True when the answer matches the expected result for this question type."""
     kind = question["type"]
+    if kind == "message":
+        return bool(answer.get("message"))
     if kind == "refuse":
         return bool(answer["refused"])
     if answer["refused"]:
         return False  # a value/list question that the model refused is wrong
+    if kind == "rows":
+        return len(answer["rows"]) > 0
     if kind == "value":
         want, tol = float(question["expected"]), float(question["tolerance"])
         return any(abs(got - want) <= tol for got in numbers_in_first_row(answer["rows"]))
@@ -87,7 +97,7 @@ def run_mode(questions, use_retrieval):
         correct = grade(q, answer)
         hit, total = cards_found(q, answer)
         rows.append({
-            "id": q["id"], "type": q["type"], "question": q["question"],
+            "id": q["id"], "type": q["type"], "group": q.get("group"), "question": q["question"],
             "correct": correct, "refused": answer["refused"],
             "cards_hit": hit, "cards_expected": total,
             "sql": answer.get("sql"), "sources": answer["sources"],
@@ -112,7 +122,34 @@ def totals(rows):
     }
 
 
+def run_other_file(path, label):
+    """Score a different question file with retrieval, and report each group on its own."""
+    questions = yaml.safe_load(path.read_text(encoding="utf-8"))
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"{path.name} ({label}):")
+    rows = run_mode(questions, use_retrieval=True)
+    out = RESULTS_DIR / f"{path.stem}_{label}.json"
+    out.write_text(json.dumps(rows, indent=2, default=str), encoding="utf-8")
+
+    print("\n=== SUMMARY ===")
+    for group in ("seen", "unseen"):
+        part = [r for r in rows if r["group"] == group]
+        if part:
+            print(f"{group:7} {sum(r['correct'] for r in part)}/{len(part)} correct")
+    secs = [r["seconds"] for r in rows if r["seconds"]]
+    print(f"All     {sum(r['correct'] for r in rows)}/{len(rows)} correct, "
+          f"{round(sum(secs) / len(secs), 1) if secs else 0} s average")
+    print(f"Wrote {out.relative_to(RAG_DIR.parent)}")
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Score the question set and save the results.")
+    parser.add_argument("--questions", type=Path, help="score this question file instead of the main 35")
+    parser.add_argument("--label", default="run", help="with --questions: a name for the results file")
+    args = parser.parse_args()
+    if args.questions:
+        return run_other_file(args.questions, args.label)
+
     questions = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -1,0 +1,107 @@
+# Loosely worded questions for "Ask the data", scored apart from the 35-question set.
+#
+# The 35-question set checks the answers are right. This set checks that the tool copes with the way
+# people really type: short, casual, vague, or not a question at all.
+#
+# group:
+#   seen   - taken from a real session where the tool failed. The fixes target these on purpose,
+#            so they prove the fixes work, not that the tool generalises.
+#   unseen - new phrasings that no knowledge card was written for. These are the honest test.
+#
+# Types are the same as questions.yaml, plus:
+#   rows    - correct when the answer returns at least one row (the question is open-ended)
+#   message - correct when the tool replies with a friendly message and does not run the model
+#
+# Every expected value was produced by running SQL against the committed seed data.
+
+# --- seen: from the real session ---
+
+- id: loose_whats_otif
+  group: seen
+  question: whats otif
+  type: value
+  expected: 43.97
+  tolerance: 0.01
+
+- id: loose_needs_attention
+  group: seen
+  question: which productsare needed to get more attention
+  type: rows
+
+- id: loose_least_profit
+  group: seen
+  question: What Product is at Least profit state
+  type: refuse
+
+- id: loose_hi
+  group: seen
+  question: Hi
+  type: message
+
+# --- unseen: new phrasings, no cards written for them ---
+
+- id: loose_open_orders
+  group: unseen
+  question: how many orders are still open
+  type: value
+  expected: 8
+  tolerance: 0
+
+- id: loose_total_orders
+  group: unseen
+  question: how many orders have we had
+  type: value
+  expected: 500
+  tolerance: 0
+
+- id: loose_best_supplier
+  group: unseen
+  question: who is our best supplier
+  type: list
+  expected: ["Oneill Henry and Salas"]
+
+- id: loose_worst_supplier
+  group: unseen
+  question: which supplier is the worst
+  type: list
+  expected: ["Hardy-Bray"]
+
+- id: loose_stock_value
+  group: unseen
+  question: how much stock value do we hold in total
+  type: value
+  expected: 62427937.91
+  tolerance: 1
+
+- id: loose_forecast_accuracy
+  group: unseen
+  question: how accurate are our forecasts
+  type: value
+  expected: 85.07
+  tolerance: 0.01
+
+- id: loose_biggest_warehouse
+  group: unseen
+  question: biggest warehouse by stock value
+  type: list
+  expected: ["Warehouse West Margaret"]
+
+- id: loose_late_deliveries
+  group: unseen
+  question: any late deliveries
+  type: rows
+
+- id: loose_employees
+  group: unseen
+  question: how many employees do we have
+  type: refuse
+
+- id: loose_happy_customers
+  group: unseen
+  question: are customers happy
+  type: refuse
+
+- id: loose_sales_2024
+  group: unseen
+  question: what were our sales in 2024
+  type: refuse
