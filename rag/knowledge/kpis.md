@@ -53,7 +53,7 @@ Grain: product × warehouse.
 Tables: inventory, products (or vw_inventory_health WHERE risk_status IN ('Stockout', 'Low Stock')).
 Filters that work: region, warehouse, category.
 Related: shortfall = reorder_point − available stock, for low-stock locations only.
-Also called: below reorder point, items to reorder, replenishment list.
+Also called: below reorder point, items to reorder, replenishment list, needs attention, at risk, running low.
 
 ## Stockout Risk Locations
 Meaning: locations that will run out within a week.

@@ -27,7 +27,7 @@ Also called: CSAT, NPS, customer feedback, complaints, customer experience.
 The database records no costs. There is no delivery cost, freight cost, shipping cost, storage cost, holding cost, labour cost or purchase cost, and no profit or margin.
 Questions about what deliveries, shipping or anything else cost, or about profit, margin or savings, get the answer "not available in this data".
 The only money column is products.unit_price. The values that can be calculated are quantity × unit_price: inventory value, shipped value, order value and open PO value.
-Also called: expenses, freight cost, transport cost, cost per order, margin, profitability.
+Also called: expenses, freight cost, transport cost, cost per order, margin, profitability, profit, least profit, most profitable, loss, earnings.
 
 ## Rule: no employee or staffing data
 The database records no people: no employees, headcount, shifts, working hours, overtime, absence or productivity.
@@ -54,6 +54,12 @@ Line-level KPIs (Fill Rate %, units, shipped value) can: join order_items to pro
 ## Rule: the supplier rating stands in for quality
 suppliers.rating (1 to 5) is the only quality measure. The Supplier Composite Score uses rating ÷ 5 as its quality part.
 If a user asks for supplier quality or rating, use this column and say that it is a rating, not a defect rate.
+
+## Rule: what "needs attention" means
+Words like needs attention, at risk, running low, urgent or needs action have no single column. The project reads them as stock status.
+For products or locations, "needs attention" means a product-warehouse location whose risk_status in vw_inventory_health is 'Stockout' or 'Low Stock'. List the product_name with how many locations are affected.
+Do not invent another rule, such as negative stock only, because that returns no rows.
+Also called: needs attention, more attention, at risk, running low, urgent, needs action, products to watch, problem products.
 
 ## Rule: how to show numbers
 Show percentages from 0 to 100, rounded to 2 decimals, for example ROUND(x * 100, 2).

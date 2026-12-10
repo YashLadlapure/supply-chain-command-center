@@ -514,3 +514,16 @@ FROM purchase_orders AS po
 JOIN suppliers AS sp ON po.supplier_id = sp.supplier_id
 WHERE sp.region = 'West' AND po.status = 'Received';
 ```
+
+## Example: products that need attention
+Question: Which products need attention?
+```sql
+-- "Needs attention" = a location with risk_status 'Stockout' or 'Low Stock'. Most affected products first.
+SELECT product_name,
+       COUNT(*) FILTER (WHERE risk_status = 'Stockout')  AS stockout_locations,
+       COUNT(*) FILTER (WHERE risk_status = 'Low Stock') AS low_stock_locations
+FROM vw_inventory_health
+WHERE risk_status IN ('Stockout', 'Low Stock')
+GROUP BY product_name
+ORDER BY stockout_locations DESC, low_stock_locations DESC, product_name;
+```
