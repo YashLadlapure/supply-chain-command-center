@@ -69,7 +69,71 @@ WHERE reserved_qty > stock_on_hand
 UNION ALL
 SELECT 'Forecast month not first of month', COUNT(*)
 FROM forecasts
-WHERE EXTRACT(DAY FROM forecast_month) <> 1;
+WHERE EXTRACT(DAY FROM forecast_month) <> 1
+
+-- Carrier and dispatch checks (shipments.carrier_id, dispatch_date and source_po_id)
+UNION ALL
+SELECT 'Dispatch date before order date', COUNT(*)
+FROM shipments AS s
+JOIN orders AS o ON s.order_id = o.order_id
+WHERE s.dispatch_date < o.order_date
+
+UNION ALL
+SELECT 'Dispatch date after delivery date', COUNT(*)
+FROM shipments
+WHERE actual_date IS NOT NULL AND dispatch_date > actual_date
+
+UNION ALL
+SELECT 'Dispatch date after the snapshot date (2025-12-31)', COUNT(*)
+FROM shipments
+WHERE dispatch_date > DATE '2025-12-31'
+
+UNION ALL
+SELECT 'Lines of one order with different carrier or dispatch date', COUNT(*)
+FROM (
+    SELECT order_id
+    FROM shipments
+    GROUP BY order_id
+    HAVING COUNT(DISTINCT carrier_id) > 1 OR COUNT(DISTINCT dispatch_date) > 1
+) AS mixed_orders
+
+UNION ALL
+SELECT 'Promise shorter than the carrier standard transit', COUNT(*)
+FROM shipments AS s
+JOIN orders AS o ON s.order_id = o.order_id
+JOIN carriers AS c ON s.carrier_id = c.carrier_id
+WHERE s.promised_date - c.standard_transit_days < o.order_date
+
+UNION ALL
+SELECT 'delay_days differs from actual minus promised date', COUNT(*)
+FROM shipments
+WHERE delay_days IS DISTINCT FROM
+    CASE WHEN actual_date IS NULL THEN NULL ELSE GREATEST(actual_date - promised_date, 0) END
+
+UNION ALL
+SELECT 'Source PO not received, or for another product or warehouse', COUNT(*)
+FROM shipments AS s
+JOIN purchase_orders AS po ON s.source_po_id = po.po_id
+JOIN orders AS o ON s.order_id = o.order_id
+WHERE po.status <> 'Received'
+   OR po.product_id <> s.product_id
+   OR po.warehouse_id <> o.warehouse_id
+
+UNION ALL
+SELECT 'Dispatch date before the source PO was received', COUNT(*)
+FROM shipments AS s
+JOIN purchase_orders AS po ON s.source_po_id = po.po_id
+WHERE s.dispatch_date < po.actual_date
+
+UNION ALL
+SELECT 'Delay stages do not add up to the total delay', COUNT(*)
+FROM vw_delivery_delays
+WHERE supplier_delay_days + warehouse_delay_days + transit_delay_days <> total_delay_days
+
+UNION ALL
+SELECT 'Late delivery without a delay cause (or the reverse)', COUNT(*)
+FROM vw_delivery_delays
+WHERE (total_delay_days > 0) <> (delay_cause IS NOT NULL);
 
 -- ---------- Part 2: reference KPI values ----------
 SELECT 'Total Orders' AS kpi, COUNT(*)::numeric AS sql_value
