@@ -6,6 +6,7 @@ DROP TABLE IF EXISTS
     inventory,
     order_items,
     orders,
+    carriers,
     warehouses,
     suppliers,
     products
@@ -37,6 +38,15 @@ CREATE TABLE warehouses (
     city TEXT NOT NULL,
     region TEXT NOT NULL,
     capacity_units INT NOT NULL
+);
+
+-- carriers: the companies that move shipments from a warehouse to the customer
+CREATE TABLE carriers (
+    carrier_id SERIAL PRIMARY KEY,
+    carrier_name TEXT NOT NULL,
+    transport_mode TEXT NOT NULL,
+    standard_transit_days INT NOT NULL,  -- normal days from dispatch to delivery
+    CONSTRAINT chk_carriers_transit_days CHECK (standard_transit_days > 0)
 );
 
 -- orders
@@ -115,12 +125,21 @@ CREATE TABLE shipments (
     status TEXT NOT NULL,
     delay_days INT,
     shipped_qty INT NOT NULL,
+    carrier_id INT NOT NULL,
+    dispatch_date DATE NOT NULL,  -- the day the order left the warehouse
+    source_po_id INT,             -- the received purchase order that replenished this line's stock, if any
     CONSTRAINT fk_shipments_order
         FOREIGN KEY (order_id)
         REFERENCES orders (order_id),
     CONSTRAINT fk_shipments_product
         FOREIGN KEY (product_id)
-        REFERENCES products (product_id)
+        REFERENCES products (product_id),
+    CONSTRAINT fk_shipments_carrier
+        FOREIGN KEY (carrier_id)
+        REFERENCES carriers (carrier_id),
+    CONSTRAINT fk_shipments_source_po
+        FOREIGN KEY (source_po_id)
+        REFERENCES purchase_orders (po_id)
 );
 
 -- forecasts

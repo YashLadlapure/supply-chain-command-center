@@ -33,6 +33,7 @@ TABLES = [
     "products",
     "suppliers",
     "warehouses",
+    "carriers",
     "orders",
     "order_items",
     "inventory",

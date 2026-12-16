@@ -1,8 +1,10 @@
 import os
+from datetime import date, timedelta
+
+import logistics
+import numpy as np
 import pandas as pd
 from faker import Faker
-import numpy as np
-from datetime import timedelta, date
 
 # ---------- Configuration ----------
 SEED = 42
@@ -220,8 +222,20 @@ for i in range(1, NUM_PURCHASE_ORDERS + 1):
 purchase_orders = pd.DataFrame(rows)
 purchase_orders.to_csv(os.path.join(OUTPUT_DIR, "purchase_orders.csv"), index=False)
 
-# ---------- 8) shipments ----------
-# One shipment per shipped order line; dates and status come from the parent order
+# ---------- 8) carriers and shipments ----------
+# Carriers, dispatch dates and each line's source purchase order are planned by logistics.py around the dates
+# fixed above. That module draws from its own random generator, so no value above or below this block changes.
+carriers = pd.DataFrame(logistics.CARRIERS)
+carriers.to_csv(os.path.join(OUTPUT_DIR, "carriers.csv"), index=False)
+
+order_plan, line_po = logistics.plan_logistics(
+    orders, delivery, order_items[order_items["fulfilled_qty"] > 0],
+    logistics.po_receipt_index(purchase_orders), np.random.default_rng(SEED + 1), AS_OF_DATE,
+)
+
+# One shipment per shipped order line; dates and status come from the parent order.
+# All lines of an order share one carrier and one dispatch date. source_po_id is empty when the stock
+# was not replenished by a received purchase order in this data (for example, opening inventory).
 rows = []
 shipment_id = 1
 for item in order_items.itertuples():
@@ -239,9 +253,12 @@ for item in order_items.itertuples():
         "status": status,
         "delay_days": delay_days,
         "shipped_qty": item.fulfilled_qty,
+        "carrier_id": order_plan[item.order_id]["carrier_id"],
+        "dispatch_date": order_plan[item.order_id]["dispatch_date"],
+        "source_po_id": line_po.get((item.order_id, item.product_id)),
     })
     shipment_id += 1
-shipments = pd.DataFrame(rows).astype({"delay_days": "Int64"})
+shipments = pd.DataFrame(rows).astype({"delay_days": "Int64", "source_po_id": "Int64"})
 shipments.to_csv(os.path.join(OUTPUT_DIR, "shipments.csv"), index=False)
 
 # ---------- 9) forecasts ----------
@@ -263,10 +280,10 @@ for product_id in range(1, NUM_PRODUCTS + 1):
 forecasts = pd.DataFrame(rows)
 forecasts.to_csv(os.path.join(OUTPUT_DIR, "forecasts.csv"), index=False)
 
-print("Data generation complete: all 9 tables generated.")
+print("Data generation complete: all 10 tables generated.")
 print(f"Output folder: {OUTPUT_DIR}")
 for f in [
-    "products.csv", "suppliers.csv", "warehouses.csv",
+    "products.csv", "suppliers.csv", "warehouses.csv", "carriers.csv",
     "orders.csv", "order_items.csv", "inventory.csv",
     "purchase_orders.csv", "shipments.csv", "forecasts.csv"
 ]:

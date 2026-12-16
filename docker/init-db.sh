@@ -11,7 +11,7 @@ echo "Creating tables"
 run_psql -q -f /repo/sql/schema.sql
 
 # Parents before children, so the foreign keys are satisfied
-for table in products suppliers warehouses orders order_items inventory purchase_orders shipments forecasts; do
+for table in products suppliers warehouses carriers orders order_items inventory purchase_orders shipments forecasts; do
     csv="/repo/data/seed/$table.csv"
     columns=$(head -n 1 "$csv" | tr -d '\r')
     echo "Loading $table"

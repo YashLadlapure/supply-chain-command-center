@@ -1,0 +1,7 @@
+carrier_id,carrier_name,transport_mode,standard_transit_days
+1,SwiftAir Cargo,Air,1
+2,Metro Courier,Courier,2
+3,Northline Freight,Road,3
+4,Harbor Parcel,Road,4
+5,RailBridge Logistics,Rail,5
+6,Continental Haulage,Road,6
