@@ -34,7 +34,7 @@ The tool can only be as accurate as its notes. Each note is a short Markdown sec
 
 | File | What the cards cover |
 |---|---|
-| [`knowledge/tables.md`](knowledge/tables.md) | the 9 tables and 3 views: columns, keys, status values, pitfalls |
+| [`knowledge/tables.md`](knowledge/tables.md) | the 10 tables and 4 views: columns, keys, status values, pitfalls |
 | [`knowledge/kpis.md`](knowledge/kpis.md) | each KPI: meaning, formula, grain, filters that do and don't apply |
 | [`knowledge/rules.md`](knowledge/rules.md) | business rules and data limits, such as the snapshot date |
 | [`knowledge/examples.md`](knowledge/examples.md) | example questions with the SQL that answers them, taken from `sql/queries/` |

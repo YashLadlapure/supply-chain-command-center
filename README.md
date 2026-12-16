@@ -20,21 +20,22 @@ Supply-chain managers need to know four things quickly: are Customer orders arri
 - Rank suppliers by on-time delivery, lateness and a composite score
 - Find locations below their reorder point or with less than 7 days of stock left
 - Track forecast error by product and category
+- Tell whether a late delivery was held up by a supplier, by the warehouse or by the carrier
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A["Python<br/>generate_data.py"] -->|9 CSV files| B[("PostgreSQL<br/>9-table schema")]
+    A["Python<br/>generate_data.py"] -->|10 CSV files| B[("PostgreSQL<br/>10-table schema")]
     B --> C["SQL views<br/>and KPI queries"]
     B --> D["Power BI<br/>model and DAX"]
     C -.->|same numbers| D
 ```
 
 1. **Generate:** `data/generate_data.py` creates the data with a fixed seed, so every run produces identical files. Statuses are derived from dates as of 31 Dec 2025, so a cancelled order never ships and a delivered shipment always has a delivery date.
-2. **Model:** `sql/schema.sql` creates 9 tables with primary and foreign keys.
+2. **Model:** `sql/schema.sql` creates 10 tables with primary and foreign keys.
 3. **Load:** `sql/load_csvs.py` loads the CSVs in one transaction, so it is safe to re-run.
-4. **Analyse:** reusable views, 24 KPI queries and 12 data-quality checks.
+4. **Analyse:** reusable views, 30 KPI queries and 22 data-quality checks.
 5. **Report:** a Power BI report built on the same tables.
 
 ## Tech stack
@@ -57,6 +58,8 @@ erDiagram
     PRODUCTS ||--o{ ORDER_ITEMS : "ordered as"
     ORDERS ||--o{ SHIPMENTS : "shipped as"
     PRODUCTS ||--o{ SHIPMENTS : ships
+    CARRIERS ||--o{ SHIPMENTS : carries
+    PURCHASE_ORDERS |o--o{ SHIPMENTS : "replenished stock for"
     PRODUCTS ||--o{ INVENTORY : "stocked as"
     WAREHOUSES ||--o{ INVENTORY : holds
     SUPPLIERS ||--o{ PURCHASE_ORDERS : receives
@@ -70,6 +73,7 @@ erDiagram
 | products | 200 | product |
 | suppliers | 30 | supplier |
 | warehouses | 5 | warehouse |
+| carriers | 6 | carrier |
 | orders | 500 | customer order |
 | order_items | 1,500 | order line |
 | shipments | 1,368 | shipped order line |
@@ -89,6 +93,7 @@ Full definitions, grain, owner and SQL location are in [docs/kpi-library.md](doc
 | Average Lead Time | Days from PO to receipt (planned / actual) | 15.7 / 15.9 |
 | Forecast Accuracy | 1 − MAPE | 85.07% |
 | Supplier Score | 50% on-time, 30% rating, 20% lateness (0–100) | per supplier |
+| Late orders by cause | Late delivered orders by the stage that lost the most days: warehouse dispatch, transport, supplier | 76 / 72 / 2 of 150 |
 
 ## SQL analysis
 
@@ -98,7 +103,8 @@ Full definitions, grain, owner and SQL location are in [docs/kpi-library.md](doc
 | [`02_joins_and_aggregates.sql`](sql/queries/02_joins_and_aggregates.sql) | Fill rate, on-time delivery, supplier performance, inventory risk, order value, open POs, MAPE |
 | [`03_ctes.sql`](sql/queries/03_ctes.sql) | OTIF by month and region, supplier tiers and composite score, replenishment gap, stockout risk |
 | [`04_window_functions.sql`](sql/queries/04_window_functions.sql) | Month-over-month change, running totals, top-N per category, rolling forecast error, supplier quartiles |
-| [`sql/views/`](sql/views) | Reusable views: order performance, inventory health, forecast details |
+| [`05_delay_causes.sql`](sql/queries/05_delay_causes.sql) | Late orders by cause, delay days by stage, carrier scorecard, delay mix by warehouse, cause by month, how much of the data the supplier link covers |
+| [`sql/views/`](sql/views) | Reusable views: order performance, inventory health, forecast details, delivery delays |
 
 Example: OTIF needs both conditions on the same order, so it is built in steps with CTEs.
 
@@ -117,11 +123,23 @@ FROM order_delivery AS d
 JOIN order_lines AS l ON d.order_id = l.order_id;
 ```
 
+## Carriers and delay causes
+
+Every shipped order has a carrier and a dispatch date, so a late delivery can be traced to the stage that held it up. The plan works backwards from the promise: planned dispatch = promised date − the carrier's standard transit days. The view [`vw_delivery_delays`](sql/views/04_delivery_delays.sql) splits each delivered order's delay into three parts that add up exactly to the total (a negative part means ahead of plan):
+
+| Stage | Days counted | Comes from |
+|---|---|---|
+| Supplier | the linked purchase order was received after the planned dispatch | `purchase_orders.actual_date` |
+| Warehouse dispatch | dispatched after the plan, beyond any supplier wait | `shipments.dispatch_date` |
+| Transport | the carrier took longer than its standard transit | `carriers.standard_transit_days` |
+
+On the committed data, 150 of 464 delivered orders were late: 76 held up at dispatch, 72 in transit and 2 by a supplier. The supplier count is small because only about 1 shipment line in 9 links to a purchase order (`shipments.source_po_id`), so it is a floor, not the whole picture. The last query in [`05_delay_causes.sql`](sql/queries/05_delay_causes.sql) shows how much of the data the link covers. Carriers, dispatch dates and the link are generated to be consistent with the existing dates, not observed from a real operation, and adding them left every earlier number unchanged.
+
 ## Validation
 
 [`sql/validation/kpi_checks.sql`](sql/validation/kpi_checks.sql) has two parts:
 
-- **12 data-quality checks.** Examples: every order has lines, cancelled orders have no shipments, shipped quantities match fulfilled quantities, and delivered shipments have a delivery date. All 12 return 0 violations on the committed data.
+- **22 data-quality checks.** Examples: every order has lines, cancelled orders have no shipments, shipped quantities match fulfilled quantities, delivered shipments have a delivery date, dispatch falls between the order date and delivery, and the three delay stages add up to the total. All 22 return 0 violations on the committed data. `tests/test_delay_causes.py` also compares the delay view and every delay query with a separate calculation made from the CSV files.
 - **Reference KPI values.** These are the numbers the Power BI cards must match.
 
 [`docs/validation-log.md`](docs/validation-log.md) then compares six KPIs between SQL and the Power BI model on three slices each: overall, by region, and by category, month or supplier. All 18 slices match.
@@ -173,8 +191,8 @@ knowledge cards lift the answerable score from 7 to 28 out of 30 over a schema-o
 and the tool refuses all 5 questions the data cannot answer. It meets all four targets:
 18 of 18 validated KPI slices, every refusal, no unsafe SQL, and under 10 seconds per answer.
 A second set of casually worded questions, taken from a real session where the tool stumbled,
-scores 14 of 15 after the fixes (12 of 15 before). Scores move by a question or two between runs
-on a laptop GPU. The honest results, including the remaining misses, are in the write-up.
+scores 15 of 15 (12 of 15 before the fixes), and a third set on carriers and delay causes scores 10 of 11.
+Neither is a clean hold-out, and scores move by a question or two between runs on a laptop GPU. The honest results, including the remaining misses, are in the write-up.
 
 See [`rag/README.md`](rag/README.md) for the full design.
 
@@ -280,12 +298,13 @@ A single question also works from the terminal: `python rag/ask.py "What is our 
 ```
 ├── data/
 │   ├── generate_data.py      # seeded synthetic data generator
-│   └── seed/                 # the 9 generated CSV files
+│   ├── logistics.py          # carriers, dispatch dates and the purchase order behind each shipment
+│   └── seed/                 # the 10 generated CSV files
 ├── sql/
 │   ├── schema.sql            # tables, primary and foreign keys
 │   ├── load_csvs.py          # loads the CSVs into PostgreSQL
 │   ├── views/                # reusable reporting views
-│   ├── queries/              # KPI analysis (01–04)
+│   ├── queries/              # KPI analysis (01–05)
 │   └── validation/           # data-quality checks and reference values
 ├── powerbi/
 │   ├── SupplyChainCommandCenter.pbip            # open this in Power BI Desktop
@@ -303,6 +322,7 @@ A single question also works from the terminal: `python rag/ask.py "What is our 
 │   ├── overview.py           # KPI cards and charts
 │   ├── ask_page.py           # the question box
 │   └── tests/                # answer display and KPI tests
+├── tests/                    # carrier and dispatch logic, seed data checks, delay cause checks
 ├── docs/
 │   ├── kpi-library.md        # KPI definitions
 │   ├── validation-log.md     # SQL vs DAX comparison
@@ -321,7 +341,8 @@ A single question also works from the terminal: `python rag/ask.py "What is our 
 - The data is synthetic and covers one year.
 - Demand has no seasonality.
 - Order statuses are a year-end snapshot, so most orders are already delivered.
-- Shipments link to customer orders, not suppliers, so late deliveries can't be traced back to a supplier.
+- Only about 1 shipment line in 9 links to a purchase order, so most late deliveries can't be traced back to a supplier. The supplier share of delay causes is a floor.
+- Carrier and dispatch dates are generated to fit the existing dates. They are not observed, and the Power BI report doesn't use them yet.
 - The supplier rating stands in for quality because there is no defect data.
 
 **Next steps:**

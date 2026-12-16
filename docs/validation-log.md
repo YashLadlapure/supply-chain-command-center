@@ -11,7 +11,7 @@ Each KPI is calculated twice: once in SQL against PostgreSQL, and once as a DAX 
 
 ## Data-quality checks
 
-Before any KPI is compared, [`sql/validation/kpi_checks.sql`](../sql/validation/kpi_checks.sql) runs 12 consistency checks, such as "cancelled orders have no shipments" and "shipped quantity equals fulfilled quantity". All 12 return 0 violations on the committed data.
+Before any KPI is compared, [`sql/validation/kpi_checks.sql`](../sql/validation/kpi_checks.sql) runs 22 consistency checks: 12 on the original tables, such as "cancelled orders have no shipments" and "shipped quantity equals fulfilled quantity", and 10 on the carrier and dispatch columns (see section 6). All 22 return 0 violations on the committed data.
 
 ## 1. OTIF %
 
@@ -201,3 +201,17 @@ ORDER BY supplier_score DESC;
 | Supplier Score | 3 | ✅ All match |
 
 Besides these 18 slices, all 23 measures that return an overall value were compared with SQL at overall level and matched.
+
+## 6. Delay causes (SQL only)
+
+The delay-cause KPIs (`sql/queries/05_delay_causes.sql`) have no DAX measure, so they are not compared with Power BI. The Power BI model reads the whole `shipments` table, so the new columns do not break it, but the report does not use them yet and has not been refreshed against the new schema.
+
+They are validated three other ways:
+
+| Check | How | Result |
+|---|---|---|
+| Independent calculation | `tests/test_delay_causes.py` rebuilds each order's timeline from the CSV files in pandas, written separately from the SQL, and compares the view row by row and every query | matches |
+| Exact identity | supplier + warehouse + transit days = total delay days for every delivered order (a data-quality check) | 0 violations |
+| Checks that fire | each of the 10 new data-quality checks was shown to fail on a deliberately corrupted copy of the database, which was then rolled back | all 10 fired |
+
+Adding carriers and dispatch dates changed no earlier number. The other 8 seed files are byte-identical, the original `shipments` columns have the same fingerprint (`tests/test_delivery_data.py`), and OTIF 43.97%, fill rate 92.68% and the other validated values are unchanged.

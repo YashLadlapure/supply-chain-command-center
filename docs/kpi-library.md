@@ -115,3 +115,51 @@ Every KPI used in this project: what it means, how it is calculated, the level i
 - **Owner:** Demand Planner
 - **SQL:** `sql/queries/04_window_functions.sql` (by category, with a 3-month rolling average)
 - **Reference value:** 9.16%
+
+## Delay causes
+
+These KPIs read `vw_delivery_delays` (`sql/views/04_delivery_delays.sql`), one row per delivered order. Planned dispatch is the promised date minus the carrier's standard transit days. The supplier, warehouse and transit stages are signed (negative means ahead of plan) and add up exactly to the total delay.
+
+**SQL only.** These KPIs have no Power BI measure, so they have no DAX comparison. They are checked a different way: `tests/test_delay_causes.py` recalculates each one from the CSV files in pandas and compares the results.
+
+### Delay Cause Mix
+- **Business question:** Why are late deliveries late?
+- **Formula:** late delivered orders grouped by `delay_cause`, the stage with the most days behind plan (a tie goes to supplier, then warehouse, then transport), ÷ all late delivered orders
+- **Grain:** delivered order
+- **Owner:** Logistics Manager
+- **SQL:** `sql/queries/05_delay_causes.sql` (queries 1, 2 and 5)
+- **Reference value:** 150 late orders of 464 delivered: Warehouse dispatch 76 (50.67%), Transport 72 (48.00%), Supplier 2 (1.33%). Counting delay days instead of orders: transport 340, warehouse dispatch 238, supplier 25.
+- **Note:** transport leads on days but not on orders, because the longest delays are mostly carrier exceptions.
+
+### Dispatch Delay
+- **Business question:** How late do warehouses send orders out?
+- **Formula:** dispatch date − planned dispatch date, less any supplier wait. Averaged with early dispatches counted as 0.
+- **Grain:** delivered order
+- **Owner:** Warehouse Manager
+- **SQL:** `sql/queries/05_delay_causes.sql` (query 4)
+- **Reference value:** 0.51 days on average
+
+### Transit Delay
+- **Business question:** How often does a carrier take longer than its standard transit?
+- **Formula:** (delivery date − dispatch date) − the carrier's `standard_transit_days`. Transit overrun % = delivered orders with a positive transit delay ÷ delivered orders.
+- **Grain:** delivered order
+- **Owner:** Logistics Manager
+- **SQL:** `sql/queries/05_delay_causes.sql` (queries 3 and 4)
+- **Reference value:** overrun from 14.29% (Continental Haulage) to 24.49% (RailBridge Logistics)
+
+### Carrier Performance
+- **Business question:** Which carriers deliver on time?
+- **Formula:** per carrier: on-time % (delivered by the promised date), average transit days and transit overrun %
+- **Grain:** carrier, calculated from delivered orders
+- **Owner:** Logistics Manager
+- **SQL:** `sql/queries/05_delay_causes.sql` (query 3)
+- **Reference value:** on-time from 62.02% (Metro Courier) to 72.88% (SwiftAir Cargo)
+
+### Customer Orders Held Up By Suppliers
+- **Business question:** How many customer orders waited for a late supplier?
+- **Formula:** delivered orders whose latest linked purchase order was received after the planned dispatch (`supplier_delay_days` > 0)
+- **Grain:** delivered order
+- **Owner:** Procurement Manager
+- **SQL:** `sql/queries/05_delay_causes.sql` (queries 4 and 6)
+- **Reference value:** 4 orders held up, 2 of them late
+- **Note:** a floor, not the whole picture. Only 150 of 1,368 shipment lines (10.96%) link to a purchase order, covering 123 of 464 delivered orders. This is not the Supplier On-Time % KPI, which measures purchase orders received late whatever customer order they serve.

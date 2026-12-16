@@ -33,8 +33,8 @@ Each question is scored by its type:
 
 | Setup | Answerable (of 30) | Refusals (of 5) | Avg time |
 |---|---|---|---|
-| Baseline (schema only) | 7 | 3 | 7.3 s |
-| Retrieval (schema + cards) | **28** | **5** | 7.4 s |
+| Baseline (schema only) | 7 | 3 | 4.4 s |
+| Retrieval (schema + cards) | **28** | **5** | 5.8 s |
 
 The card search returned all of the expected cards for 32 of the 35 questions.
 
@@ -45,7 +45,7 @@ Against the fixed targets:
 | Validated KPI slices answered correctly | at least 15 of 18 | 18 of 18 — met |
 | Questions about missing data correctly refused | at least 4 of 5 | 5 of 5 — met |
 | Unsafe SQL executed | never | never — met |
-| Average time to answer | under 10 seconds | 7.4 s — met |
+| Average time to answer | under 10 seconds | 5.8 s — met |
 
 ## What the numbers say
 
@@ -111,6 +111,65 @@ a different fifth card was retrieved; I narrowed the new rule to products and lo
 fixed it, so that question is no longer a pure hold-out. "Any late deliveries" still fails: it is
 sometimes refused and has once returned a server error, and I did not write a card for it.
 
+## Carriers and delay causes
+
+Adding carriers, dispatch dates and the delay-cause view meant new tables, a new view and new cards for the
+tool to read. A third question set, [`rag/eval/questions_delay.yaml`](../rag/eval/questions_delay.yaml), has
+11 questions about them: 4 `seen`, close to a worked example, and 7 `unseen`, with different wording and no
+example written for them. The expected values come from the database.
+
+| Run | 35 questions | Casual set (15) | Carrier set (11) |
+|---|---|---|---|
+| Before carriers (committed results) | 28 of 30, 5 of 5 | 14 of 15 | n/a |
+| 1. First version of the new cards | **26 of 30**, 5 of 5 | 14 of 15 | 10 of 11 |
+| 2. Card renamed, separate rule dropped, watch-outs added | 28 of 30, 5 of 5 | 14 of 15 | 9 of 11 |
+| 3. One more wording change (reverted) | 27 of 30, 5 of 5 | 14 of 15 | 9 of 11 |
+| 4. Round 2 cards, run again | 28 of 30, 5 of 5 | **13 of 15** | 9 of 11 |
+| **Final: existing cards restored, new cards reworded** | **28 of 30, 5 of 5** | **15 of 15** | **10 of 11** |
+
+What happened:
+
+- **Run 1 regressed two supplier questions** (`late_pos`, `avg_days_late`). My new card "Supplier Delay In
+  Deliveries" had almost the same words as "how many days late are supplier deliveries", so the model used the
+  new delivery view instead of purchase orders.
+- **Runs 2 to 4 recovered the 35 questions but made two casual supplier questions worse**: "who is our best
+  supplier" was refused and "which supplier is the worst" returned a composite score above 100. Changing wording
+  one question at a time moved the problem around (run 3 fixed nothing and cost a point), so I stopped doing that
+  and looked at what the model was actually given. Retrieval is deterministic, so that was cheap to check.
+- **Three causes, all mine.** The rule I had rewritten ("customer orders and suppliers are only partly linked")
+  ranked first or second for five supplier questions, where the original ranked fifth. The watch-outs I had added to
+  two existing supplier cards made "Supplier Avg Days Late" outrank the composite score for "worst supplier", so the
+  model ranked by days late instead. And three of the new delay cards used purchase-order wording ("arrived late",
+  "purchase order") that pulled them into supplier questions.
+- **The fix follows one rule: existing cards stay exactly as committed, and new cards use their own words.** The
+  original rule and both supplier cards are restored byte for byte, so the change to the knowledge files is now
+  additions, apart from the `shipments` and `purchase_orders` table cards. The delay cards say "missed the promised
+  date" and "held back" instead of "late" and "arrived". A panel of 21 supplier and delay questions, each run
+  twice, scored 35 of 42 with the earlier cards and 40 of 42 with these. The one miss is `bottom3_supplier_on_time`,
+  a miss in the committed results too.
+
+What the numbers can and can't show:
+
+- **The original 35 questions are unchanged** in the final run: the same 28 answers right, the same two misses,
+  18 of 18 validated slices, and no question differs from the committed results. They were used only as a
+  regression check, not to choose the fix.
+- **The casual and carrier scores are not clean hold-outs.** The panel that picked the final cards contained
+  questions from all three sets, and I read the casual supplier questions while diagnosing. The fix itself changed
+  no question's wording and restored cards that already existed, but read 15 of 15 and 10 of 11 as optimistic. They
+  also move by a question or two between runs: the identical round 2 cards scored 14 of 15 once and 13 of 15
+  another time.
+- **The one carrier miss is arguable.** "Where is order 17 right now" was answered from the order's delivery
+  status and date, which the data does hold. It was written as a question the tool should refuse, and is kept
+  as written, so the score isn't adjusted after the fact.
+- **The carrier questions that pass are not all unprepared ones.** Seen: 4 of 4. Unseen: 6 of 7.
+- **One rule is slightly out of date on purpose.** "Suppliers and customer orders are not linked" still says
+  shipments never link to suppliers. That stays true (a shipment has no supplier column), but a shipment line can
+  point to a purchase order. The `shipments`, view and delay cards describe that partial link, and the original
+  rule was left alone because rewording it moved supplier questions.
+
+The supplier stage is small by construction (2 of 150 late orders), so a question about the supplier share of
+late deliveries has a very small answer, and `05_delay_causes.sql` ends with a query that shows the coverage.
+
 ## Next step
 
 The remaining misses are the stockout-risk count and the bottom-3 order, both of which need
@@ -127,6 +186,7 @@ With the database running, the card index built, and Ollama serving the models:
 ```
 python rag/eval/run_eval.py
 python rag/eval/run_eval.py --questions rag/eval/questions_loose.yaml --label after
+python rag/eval/run_eval.py --questions rag/eval/questions_delay.yaml --label after
 ```
 
 It writes per-question results and a summary to [`rag/eval/results/`](../rag/eval/results).
