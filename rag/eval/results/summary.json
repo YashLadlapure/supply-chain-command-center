@@ -4,14 +4,14 @@
     "answerable_total": 30,
     "refuse_correct": 3,
     "refuse_total": 5,
-    "avg_seconds": 7.3
+    "avg_seconds": 4.4
   },
   "retrieval": {
     "answerable_correct": 28,
     "answerable_total": 30,
     "refuse_correct": 5,
     "refuse_total": 5,
-    "avg_seconds": 7.4
+    "avg_seconds": 5.9
   },
   "cards_all_found": 32,
   "cards_questions": 35

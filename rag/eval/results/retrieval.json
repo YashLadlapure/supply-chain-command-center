@@ -21,7 +21,7 @@
         "43.97"
       ]
     ],
-    "seconds": 11.0,
+    "seconds": 8.7,
     "error": null
   },
   {
@@ -46,7 +46,7 @@
         "40.54"
       ]
     ],
-    "seconds": 15.7,
+    "seconds": 10.1,
     "error": null
   },
   {
@@ -63,15 +63,15 @@
       "Example: OTIF for one region or one month",
       "OTIF %",
       "Example: OTIF by region",
-      "Example: OTIF overall",
-      "Example: OTIF by month"
+      "Example: OTIF by month",
+      "Example: OTIF overall"
     ],
     "result_rows": [
       [
         "23.08"
       ]
     ],
-    "seconds": 16.2,
+    "seconds": 10.6,
     "error": null
   },
   {
@@ -86,8 +86,8 @@
     "sql": "SELECT ROUND(CAST(SUM(oi.fulfilled_qty) AS DECIMAL) / NULLIF(SUM(oi.ordered_qty), 0) * 100, 2) AS overall_fill_rate_percent FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id WHERE o.status IN ('Delivered', 'In Transit', 'Delayed')",
     "sources": [
       "Example: products with the lowest fill rate",
-      "View: vw_order_performance",
       "Example: fill rate by warehouse",
+      "View: vw_order_performance",
       "Fill Rate %",
       "Example: fill rate and shipped value by category"
     ],
@@ -96,7 +96,7 @@
         "92.68"
       ]
     ],
-    "seconds": 9.0,
+    "seconds": 6.4,
     "error": null
   },
   {
@@ -121,7 +121,7 @@
         "91.62"
       ]
     ],
-    "seconds": 8.5,
+    "seconds": 6.5,
     "error": null
   },
   {
@@ -133,7 +133,7 @@
     "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": "SELECT p.category, SUM(oi.ordered_qty) AS ordered_units, SUM(oi.fulfilled_qty) AS fulfilled_units, ROUND(CAST(SUM(oi.fulfilled_qty) AS DECIMAL) / NULLIF(SUM(oi.ordered_qty), 0) * 100, 2) AS fill_rate_percent FROM orders AS o JOIN order_items AS oi ON o.order_id = oi.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE p.category = 'Electrical' AND o.status IN ('Delivered', 'In Transit', 'Delayed') GROUP BY p.category ORDER BY fill_rate_percent, ordered_units DESC",
+    "sql": "SELECT ROUND(CAST(SUM(oi.fulfilled_qty) AS DECIMAL) / NULLIF(SUM(oi.ordered_qty), 0) * 100, 2) AS fill_rate_percent FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE p.category = 'Electrical' AND o.status IN ('Delivered', 'In Transit', 'Delayed')",
     "sources": [
       "Example: products with the lowest fill rate",
       "Fill Rate %",
@@ -143,13 +143,10 @@
     ],
     "result_rows": [
       [
-        "Electrical",
-        8275,
-        7522,
         "90.90"
       ]
     ],
-    "seconds": 13.8,
+    "seconds": 6.2,
     "error": null
   },
   {
@@ -174,7 +171,7 @@
         "62427937.91"
       ]
     ],
-    "seconds": 6.2,
+    "seconds": 3.6,
     "error": null
   },
   {
@@ -188,18 +185,18 @@
     "cards_expected": 1,
     "sql": "SELECT SUM(i.stock_on_hand * p.unit_price) AS inventory_value FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id JOIN warehouses AS w ON i.warehouse_id = w.warehouse_id WHERE w.region = 'Central'",
     "sources": [
-      "Rule: which region a question means",
       "Table: warehouses",
-      "Example: inventory value by warehouse",
+      "Rule: which region a question means",
       "Inventory Value",
-      "View: vw_inventory_health"
+      "Example: inventory value by warehouse",
+      "Table: suppliers"
     ],
     "result_rows": [
       [
         "25477106.14"
       ]
     ],
-    "seconds": 5.9,
+    "seconds": 4.3,
     "error": null
   },
   {
@@ -211,20 +208,20 @@
     "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": "SELECT SUM(products.unit_price * inventory.stock_on_hand) AS stock_value FROM inventory JOIN products ON inventory.product_id = products.product_id WHERE products.category = 'Electrical'",
+    "sql": "SELECT SUM(products.unit_price * inventory.stock_on_hand) AS stock_value FROM products JOIN vw_inventory_health AS inventory ON products.product_id = inventory.product_id WHERE products.category = 'Electrical'",
     "sources": [
-      "Inventory Value",
       "Table: products",
+      "Inventory Value",
       "View: vw_inventory_health",
-      "Low-Stock Locations",
-      "Available Stock"
+      "Table: purchase_orders",
+      "Low-Stock Locations"
     ],
     "result_rows": [
       [
         "14646786.16"
       ]
     ],
-    "seconds": 7.0,
+    "seconds": 8.7,
     "error": null
   },
   {
@@ -238,8 +235,8 @@
     "cards_expected": 1,
     "sql": "SELECT ROUND(CAST(AVG(lead_time_days) AS DECIMAL), 2) AS avg_planned_lead_time_days FROM purchase_orders",
     "sources": [
-      "Example: planned lead time overall",
       "Average Lead Time",
+      "Example: planned lead time overall",
       "Example: actual lead time for a region",
       "Table: purchase_orders",
       "Supplier Avg Days Late"
@@ -249,7 +246,7 @@
         "15.74"
       ]
     ],
-    "seconds": 3.5,
+    "seconds": 2.3,
     "error": null
   },
   {
@@ -274,7 +271,7 @@
         "15.26"
       ]
     ],
-    "seconds": 6.9,
+    "seconds": 4.4,
     "error": null
   },
   {
@@ -299,7 +296,7 @@
         "15.37"
       ]
     ],
-    "seconds": 6.9,
+    "seconds": 4.7,
     "error": null
   },
   {
@@ -324,7 +321,7 @@
         "85.07"
       ]
     ],
-    "seconds": 13.1,
+    "seconds": 8.4,
     "error": null
   },
   {
@@ -349,7 +346,7 @@
         "86.05"
       ]
     ],
-    "seconds": 6.8,
+    "seconds": 5.3,
     "error": null
   },
   {
@@ -374,7 +371,7 @@
         "82.84"
       ]
     ],
-    "seconds": 6.2,
+    "seconds": 4.7,
     "error": null
   },
   {
@@ -391,8 +388,8 @@
       "Example: supplier score for one supplier",
       "Supplier Composite Score",
       "Table: suppliers",
-      "Rule: the supplier rating stands in for quality",
-      "Example: supplier composite score"
+      "Example: supplier composite score",
+      "Rule: the supplier rating stands in for quality"
     ],
     "result_rows": [
       [
@@ -400,7 +397,7 @@
         "95.44"
       ]
     ],
-    "seconds": 10.2,
+    "seconds": 9.1,
     "error": null
   },
   {
@@ -426,7 +423,7 @@
         "82.93"
       ]
     ],
-    "seconds": 9.1,
+    "seconds": 9.5,
     "error": null
   },
   {
@@ -452,7 +449,7 @@
         "42.03"
       ]
     ],
-    "seconds": 9.1,
+    "seconds": 9.6,
     "error": null
   },
   {
@@ -467,17 +464,17 @@
     "sql": "SELECT COUNT(*) AS open_orders FROM orders WHERE status IN ('Processing', 'In Transit', 'Delayed')",
     "sources": [
       "Example: total orders",
+      "Example: orders held up by a supplier",
       "Table: orders",
       "Example: open purchase order value by supplier",
-      "Rule: suppliers and customer orders are not linked",
-      "Table: order_items"
+      "Customer Orders Held Up By Suppliers"
     ],
     "result_rows": [
       [
         8
       ]
     ],
-    "seconds": 2.6,
+    "seconds": 2.9,
     "error": null
   },
   {
@@ -495,14 +492,14 @@
       "Example: monthly order trend",
       "Table: orders",
       "Example: total orders",
-      "Table: purchase_orders"
+      "Example: orders held up by a supplier"
     ],
     "result_rows": [
       [
         28
       ]
     ],
-    "seconds": 1.9,
+    "seconds": 2.1,
     "error": null
   },
   {
@@ -527,7 +524,7 @@
         135
       ]
     ],
-    "seconds": 3.4,
+    "seconds": 4.0,
     "error": null
   },
   {
@@ -548,7 +545,7 @@
       "Example: low-stock count"
     ],
     "result_rows": [],
-    "seconds": 13.6,
+    "seconds": 15.6,
     "error": null
   },
   {
@@ -564,16 +561,16 @@
     "sources": [
       "Supplier Avg Days Late",
       "Table: purchase_orders",
-      "Average Lead Time",
-      "Example: supplier delivery performance",
-      "Rule: suppliers and customer orders are not linked"
+      "Table: shipments",
+      "Rule: suppliers and customer orders are not linked",
+      "Example: supplier delivery performance"
     ],
     "result_rows": [
       [
         78
       ]
     ],
-    "seconds": 3.8,
+    "seconds": 3.9,
     "error": null
   },
   {
@@ -587,8 +584,8 @@
     "cards_expected": 1,
     "sql": "SELECT ROUND(SUM(po.quantity * p.unit_price), 2) AS total_open_po_value FROM purchase_orders AS po JOIN products AS p ON po.product_id = p.product_id WHERE po.status IN ('Pending', 'Released')",
     "sources": [
-      "Example: open purchase order value by supplier",
       "Open PO Value",
+      "Example: open purchase order value by supplier",
       "Table: purchase_orders",
       "Rule: no cost or profit data (delivery, freight, storage, labour)",
       "Table: orders"
@@ -598,7 +595,7 @@
         "635713.15"
       ]
     ],
-    "seconds": 4.4,
+    "seconds": 4.7,
     "error": null
   },
   {
@@ -610,20 +607,20 @@
     "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": "SELECT ROUND(CAST(SUM(ABS(f.actual_qty - f.forecast_qty)) AS DECIMAL) / NULLIF(SUM(f.actual_qty), 0) * 100, 2) AS overall_wape_percent FROM forecasts AS f",
+    "sql": "SELECT CAST(SUM(ABS(f.actual_qty - f.forecast_qty)) AS DECIMAL) / NULLIF(SUM(f.actual_qty), 0) * 100 AS overall_wape_percent FROM forecasts AS f",
     "sources": [
-      "Example: forecast error trend by category",
       "WAPE %",
+      "Example: forecast error trend by category",
       "Supplier Composite Score",
       "Example: planned lead time overall",
       "Example: OTIF overall"
     ],
     "result_rows": [
       [
-        "9.16"
+        "9.15586205243732924300"
       ]
     ],
-    "seconds": 10.6,
+    "seconds": 4.1,
     "error": null
   },
   {
@@ -635,20 +632,20 @@
     "refused": false,
     "cards_hit": 1,
     "cards_expected": 1,
-    "sql": "SELECT AVG(GREATEST(po.actual_date - po.expected_date, 0)) AS avg_days_late FROM purchase_orders AS po WHERE po.status = 'Received'",
+    "sql": "SELECT ROUND(CAST(AVG(GREATEST(actual_date - expected_date, 0)) AS DECIMAL), 2) AS avg_supplier_days_late FROM purchase_orders WHERE status = 'Received'",
     "sources": [
       "Supplier Avg Days Late",
-      "Supplier Composite Score",
-      "Example: actual lead time for a region",
-      "Example: supplier delivery performance",
-      "Table: purchase_orders"
+      "Dispatch Delay",
+      "Example: average dispatch delay",
+      "View: vw_delivery_delays",
+      "Delay Cause Mix"
     ],
     "result_rows": [
       [
-        "1.0324909747292419"
+        "1.03"
       ]
     ],
-    "seconds": 8.1,
+    "seconds": 3.5,
     "error": null
   },
   {
@@ -663,8 +660,8 @@
     "sql": "SELECT w.warehouse_name, ROUND(SUM(i.stock_on_hand * p.unit_price), 2) AS inventory_value FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id JOIN warehouses AS w ON i.warehouse_id = w.warehouse_id GROUP BY w.warehouse_name ORDER BY inventory_value DESC LIMIT 1",
     "sources": [
       "Example: inventory value by warehouse",
-      "Table: warehouses",
       "Inventory Value",
+      "Table: warehouses",
       "View: vw_inventory_health",
       "Example: category share of inventory value"
     ],
@@ -674,7 +671,7 @@
         "13088620.04"
       ]
     ],
-    "seconds": 9.4,
+    "seconds": 5.3,
     "error": null
   },
   {
@@ -692,7 +689,7 @@
       "View: vw_order_performance",
       "Fill Rate %",
       "Example: products with the lowest fill rate",
-      "Table: warehouses"
+      "Example: fill rate and shipped value by category"
     ],
     "result_rows": [
       [
@@ -701,7 +698,7 @@
         "91.05"
       ]
     ],
-    "seconds": 10.3,
+    "seconds": 8.6,
     "error": null
   },
   {
@@ -735,7 +732,7 @@
         "41.66666666666666666700"
       ]
     ],
-    "seconds": 7.8,
+    "seconds": 5.1,
     "error": null
   },
   {
@@ -769,7 +766,7 @@
         "96.82"
       ]
     ],
-    "seconds": 9.2,
+    "seconds": 9.0,
     "error": null
   },
   {
@@ -790,7 +787,7 @@
       "Table: products"
     ],
     "result_rows": [],
-    "seconds": 2.1,
+    "seconds": 2.8,
     "error": null
   },
   {
@@ -806,12 +803,12 @@
     "sources": [
       "Rule: no customer satisfaction data",
       "Example: total orders",
-      "Fill Rate %",
       "Example: on-time delivery by warehouse",
+      "Fill Rate %",
       "View: vw_order_performance"
     ],
     "result_rows": [],
-    "seconds": 2.3,
+    "seconds": 2.7,
     "error": null
   },
   {
@@ -832,7 +829,7 @@
       "Example: OTIF for one region or one month"
     ],
     "result_rows": [],
-    "seconds": 1.6,
+    "seconds": 2.3,
     "error": null
   },
   {
@@ -846,14 +843,14 @@
     "cards_expected": 1,
     "sql": null,
     "sources": [
+      "Rule: no tracking events, carrier costs or claims",
       "Example: OTIF for one region or one month",
       "Rule: no cost or profit data (delivery, freight, storage, labour)",
-      "Rule: the data is a snapshot on 31 December 2025",
-      "On-Time Delivery %",
-      "Rule: months and dates"
+      "Rule: months and dates",
+      "Rule: the data is a snapshot on 31 December 2025"
     ],
     "result_rows": [],
-    "seconds": 2.2,
+    "seconds": 3.1,
     "error": null
   },
   {
@@ -868,13 +865,13 @@
     "sql": null,
     "sources": [
       "Rule: no employee or staffing data",
+      "Example: late deliveries for one warehouse and cause",
+      "Dispatch Delay",
       "OTIF %",
-      "Table: warehouses",
-      "Example: on-time delivery by warehouse",
-      "Table: inventory"
+      "Table: warehouses"
     ],
     "result_rows": [],
-    "seconds": 1.5,
+    "seconds": 3.3,
     "error": null
   }
 ]

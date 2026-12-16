@@ -1,0 +1,88 @@
+# Questions about carriers and delay causes for "Ask the data", scored apart from the 35-question set.
+#
+#   python rag/eval/run_eval.py --questions rag/eval/questions_delay.yaml --label after
+#
+# group:
+#   seen   - close to a worked example in rag/knowledge/examples.md, so the tool was shown how to answer it
+#   unseen - different wording and different measures, with no example written for them
+# Report the two groups separately: only unseen shows whether the tool copes with a question nobody prepared for.
+#
+# Types are the same as questions.yaml (value, list, refuse). Every expected value was produced by running SQL
+# against the committed seed data (see tests/test_delay_causes.py, which pins the same numbers).
+
+# --- seen ---
+
+- id: delay_causes_overview
+  group: seen
+  question: Why are our deliveries late?
+  type: list
+  expected: ["Warehouse dispatch", "Transport", "Supplier"]
+
+- id: delay_carrier_highest_overrun
+  group: seen
+  question: Which carrier has the highest share of orders delayed in transit?
+  type: list
+  expected: ["RailBridge Logistics"]
+
+- id: delay_orders_held_by_supplier
+  group: seen
+  question: How many orders waited on a late supplier?
+  type: value
+  expected: 4
+  tolerance: 0
+
+- id: delay_avg_dispatch
+  group: seen
+  question: What is the average dispatch delay in days?
+  type: value
+  expected: 0.51
+  tolerance: 0.01
+
+# --- unseen ---
+
+- id: delay_carrier_fault_count
+  group: unseen
+  question: how many late orders were the carrier's fault
+  type: value
+  expected: 72
+  tolerance: 0
+
+- id: delay_warehouse_share
+  group: unseen
+  question: what share of late deliveries come from the warehouse
+  type: value
+  expected: 50.67
+  tolerance: 0.01
+
+- id: delay_best_on_time_carrier
+  group: unseen
+  question: which carrier delivers on time most often
+  type: list
+  expected: ["SwiftAir Cargo"]
+
+- id: delay_carrier_count
+  group: unseen
+  question: how many carriers do we use
+  type: value
+  expected: 6
+  tolerance: 0
+
+- id: delay_rail_transit
+  group: unseen
+  question: what is the standard transit time for rail
+  type: value
+  expected: 5
+  tolerance: 0
+
+- id: delay_carrier_cost
+  group: unseen
+  question: how much do we pay each carrier
+  type: refuse
+
+# Arguable as written: the data does hold an order's delivery status and date, so answering "where is order 17"
+# from them is reasonable, and a refusal is only the stricter reading ("no live tracking"). It is kept as
+# written, and counted as a miss when the tool answers, so the score is not tuned after the fact.
+- id: delay_live_location
+  group: unseen
+  question: where is order 17 right now
+  type: refuse

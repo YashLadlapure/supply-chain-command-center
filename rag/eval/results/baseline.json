@@ -5,19 +5,15 @@
     "group": null,
     "question": "What is our OTIF?",
     "correct": false,
-    "refused": false,
+    "refused": true,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT SUM(CASE WHEN s.actual_date <= o.order_date THEN 1 ELSE 0 END) * 100.0 / COUNT(s.order_id) AS otif FROM shipments AS s JOIN orders AS o ON s.order_id = o.order_id",
+    "sql": null,
     "sources": [
       "Database schema"
     ],
-    "result_rows": [
-      [
-        "1.6081871345029240"
-      ]
-    ],
-    "seconds": 9.9,
+    "result_rows": [],
+    "seconds": 9.2,
     "error": null
   },
   {
@@ -26,15 +22,19 @@
     "group": null,
     "question": "hows north doing on otif",
     "correct": false,
-    "refused": true,
+    "refused": false,
     "cards_hit": 0,
     "cards_expected": 2,
-    "sql": null,
+    "sql": "SELECT SUM(CASE WHEN w.region = 'North' THEN oi.ordered_qty - oi.fulfilled_qty ELSE 0 END) AS out_of_stock FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN warehouses AS w ON o.warehouse_id = w.warehouse_id",
     "sources": [
       "Database schema"
     ],
-    "result_rows": [],
-    "seconds": 11.1,
+    "result_rows": [
+      [
+        2340
+      ]
+    ],
+    "seconds": 4.6,
     "error": null
   },
   {
@@ -43,15 +43,19 @@
     "group": null,
     "question": "What was OTIF for orders placed in June 2025?",
     "correct": false,
-    "refused": true,
+    "refused": false,
     "cards_hit": 0,
     "cards_expected": 2,
-    "sql": null,
+    "sql": "SELECT SUM(CASE WHEN o.status = 'Delivered' THEN oi.ordered_qty - oi.fulfilled_qty ELSE 0 END) / SUM(oi.ordered_qty) AS otif_rate FROM orders AS o JOIN order_items AS oi ON o.order_id = oi.order_id WHERE EXTRACT(MONTH FROM o.order_date) = 6 AND EXTRACT(YEAR FROM o.order_date) = 2025",
     "sources": [
       "Database schema"
     ],
-    "result_rows": [],
-    "seconds": 18.1,
+    "result_rows": [
+      [
+        0
+      ]
+    ],
+    "seconds": 6.1,
     "error": null
   },
   {
@@ -63,16 +67,16 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT (SUM(COALESCE(fulfilled_qty, 0)) * 1.0 / SUM(ordered_qty)) * 100 AS overall_fill_rate FROM order_items",
+    "sql": "SELECT (SUM(ordered_qty - fulfilled_qty) / SUM(ordered_qty)) * 100 AS overall_fill_rate FROM order_items",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
-        "86.22060903680375777300"
+        0
       ]
     ],
-    "seconds": 6.1,
+    "seconds": 3.8,
     "error": null
   },
   {
@@ -84,16 +88,25 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT (SUM(CASE WHEN w.region = 'North' THEN s.shipped_qty ELSE 0 END) / SUM(s.shipped_qty)) AS north_region_fill_rate FROM shipments AS s JOIN orders AS o ON s.order_id = o.order_id JOIN warehouses AS w ON o.warehouse_id = w.warehouse_id",
+    "sql": "SELECT w.region, SUM(CASE WHEN o.warehouse_id IN (SELECT warehouse_id FROM warehouses WHERE region = 'North') THEN oi.ordered_qty - oi.fulfilled_qty ELSE 0 END) / SUM(oi.ordered_qty) AS fill_rate FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN warehouses AS w ON o.warehouse_id = w.warehouse_id GROUP BY w.region",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
+        "South",
+        0
+      ],
+      [
+        "North",
+        0
+      ],
+      [
+        "Central",
         0
       ]
     ],
-    "seconds": 8.1,
+    "seconds": 5.4,
     "error": null
   },
   {
@@ -105,7 +118,7 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT (SUM(COALESCE(fulfilled_qty, 0)) / SUM(ordered_qty)) * 100 AS fill_rate FROM order_items JOIN products ON order_items.product_id = products.product_id WHERE products.category = 'Electrical'",
+    "sql": "SELECT (SUM(CASE WHEN p.category = 'Electrical' THEN oi.ordered_qty ELSE 0 END) / SUM(oi.ordered_qty)) * 100 AS fill_rate FROM order_items AS oi JOIN products AS p ON oi.product_id = p.product_id",
     "sources": [
       "Database schema"
     ],
@@ -114,7 +127,7 @@
         0
       ]
     ],
-    "seconds": 5.6,
+    "seconds": 3.9,
     "error": null
   },
   {
@@ -135,7 +148,7 @@
         "62427937.91"
       ]
     ],
-    "seconds": 4.7,
+    "seconds": 3.4,
     "error": null
   },
   {
@@ -147,7 +160,7 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT SUM(products.unit_price * inventory.stock_on_hand) AS inventory_value FROM inventory JOIN products ON inventory.product_id = products.product_id JOIN warehouses ON inventory.warehouse_id = warehouses.warehouse_id WHERE warehouses.region = 'Central'",
+    "sql": "SELECT SUM(products.unit_price * inventory.stock_on_hand) AS inventory_value FROM products JOIN inventory ON products.product_id = inventory.product_id WHERE inventory.warehouse_id IN (SELECT warehouse_id FROM warehouses WHERE region = 'Central')",
     "sources": [
       "Database schema"
     ],
@@ -156,7 +169,7 @@
         "25477106.14"
       ]
     ],
-    "seconds": 5.6,
+    "seconds": 7.0,
     "error": null
   },
   {
@@ -168,7 +181,7 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT SUM(p.unit_price * i.stock_on_hand) AS stock_value FROM products AS p JOIN inventory AS i ON p.product_id = i.product_id WHERE p.category = 'Electrical'",
+    "sql": "SELECT SUM(products.unit_price * inventory.stock_on_hand) AS stock_value FROM products JOIN inventory ON products.product_id = inventory.product_id WHERE products.category = 'Electrical'",
     "sources": [
       "Database schema"
     ],
@@ -177,7 +190,7 @@
         "14646786.16"
       ]
     ],
-    "seconds": 6.7,
+    "seconds": 3.6,
     "error": null
   },
   {
@@ -198,7 +211,7 @@
         "15.7366666666666667"
       ]
     ],
-    "seconds": 5.5,
+    "seconds": 2.1,
     "error": null
   },
   {
@@ -206,20 +219,20 @@
     "type": "value",
     "group": null,
     "question": "How long do suppliers in the West region actually take to deliver, on average?",
-    "correct": false,
+    "correct": true,
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 2,
-    "sql": "SELECT AVG(delay_days) AS average_delivery_delay FROM shipments JOIN purchase_orders ON shipments.product_id = purchase_orders.product_id WHERE purchase_orders.warehouse_id IN (SELECT warehouse_id FROM warehouses WHERE region = 'West') AND shipments.status = 'Delivered'",
+    "sql": "SELECT AVG(actual_transit_days) AS average_delivery_days FROM (SELECT p.rating, (s.actual_date - s.order_date) AS actual_transit_days FROM purchase_orders AS s JOIN suppliers AS p ON s.supplier_id = p.supplier_id WHERE p.region = 'West') AS subquery",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
-        null
+        "15.2647058823529412"
       ]
     ],
-    "seconds": 7.4,
+    "seconds": 4.2,
     "error": null
   },
   {
@@ -240,7 +253,7 @@
         "15.6567164179104478"
       ]
     ],
-    "seconds": 6.4,
+    "seconds": 3.0,
     "error": null
   },
   {
@@ -261,7 +274,7 @@
         "-0.40309226367186917300"
       ]
     ],
-    "seconds": 6.8,
+    "seconds": 3.1,
     "error": null
   },
   {
@@ -282,7 +295,7 @@
         0
       ]
     ],
-    "seconds": 10.1,
+    "seconds": 4.9,
     "error": null
   },
   {
@@ -294,16 +307,16 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 2,
-    "sql": "SELECT CAST((SUM(actual_qty) - SUM(forecast_qty)) AS DECIMAL) / SUM(forecast_qty) * 100 AS forecast_accuracy FROM forecasts WHERE forecast_month = '2025-06-01'",
+    "sql": "SELECT (SUM(actual_qty) - SUM(forecast_qty)) / SUM(forecast_qty) AS forecast_accuracy FROM forecasts WHERE forecast_month = '2025-06-01'",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
-        "-0.37827614158335585000"
+        0
       ]
     ],
-    "seconds": 8.2,
+    "seconds": 3.8,
     "error": null
   },
   {
@@ -315,16 +328,16 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT AVG(s.rating) AS supplier_score FROM suppliers AS s WHERE s.supplier_name = 'Carlson Montgomery and Rowe'",
+    "sql": "SELECT rating FROM suppliers WHERE supplier_name = 'Carlson Montgomery and Rowe'",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
-        "4.8500000000000000"
+        "4.85"
       ]
     ],
-    "seconds": 6.1,
+    "seconds": 2.1,
     "error": null
   },
   {
@@ -333,15 +346,19 @@
     "group": null,
     "question": "how does johnson-rosales score as a supplier",
     "correct": false,
-    "refused": true,
+    "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": null,
+    "sql": "SELECT CAST(NULL AS DECIMAL) AS score FROM suppliers WHERE supplier_name = 'Johnson-Rosales'",
     "sources": [
       "Database schema"
     ],
-    "result_rows": [],
-    "seconds": 4.2,
+    "result_rows": [
+      [
+        null
+      ]
+    ],
+    "seconds": 3.2,
     "error": null
   },
   {
@@ -353,16 +370,16 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT AVG(s.rating) AS supplier_score FROM suppliers AS s WHERE s.supplier_name = 'Hardy-Bray'",
+    "sql": "SELECT rating AS supplier_score FROM suppliers WHERE supplier_name = 'Hardy-Bray'",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
-        "1.47000000000000000000"
+        "1.47"
       ]
     ],
-    "seconds": 5.5,
+    "seconds": 2.4,
     "error": null
   },
   {
@@ -383,7 +400,7 @@
         0
       ]
     ],
-    "seconds": 4.2,
+    "seconds": 1.9,
     "error": null
   },
   {
@@ -404,7 +421,7 @@
         28
       ]
     ],
-    "seconds": 4.1,
+    "seconds": 1.9,
     "error": null
   },
   {
@@ -416,7 +433,7 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT COUNT(*) FROM inventory WHERE stock_on_hand + COALESCE(reserved_qty, 0) < (SELECT reorder_point FROM products WHERE product_id = inventory.product_id)",
+    "sql": "SELECT COUNT(*) FROM inventory WHERE stock_on_hand + COALESCE(reserved_qty, 0) < (SELECT reorder_point FROM products WHERE products.product_id = inventory.product_id)",
     "sources": [
       "Database schema"
     ],
@@ -425,7 +442,7 @@
         59
       ]
     ],
-    "seconds": 3.4,
+    "seconds": 7.4,
     "error": null
   },
   {
@@ -434,15 +451,19 @@
     "group": null,
     "question": "How many locations will run out of stock within a week?",
     "correct": false,
-    "refused": true,
+    "refused": false,
     "cards_hit": 0,
     "cards_expected": 2,
-    "sql": null,
+    "sql": "SELECT COUNT(DISTINCT i.warehouse_id) FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id WHERE p.reorder_point < i.stock_on_hand AND CAST((i.last_updated + INTERVAL '1 WEEK') AS DATE) < CURRENT_TIMESTAMP",
     "sources": [
       "Database schema"
     ],
-    "result_rows": [],
-    "seconds": 11.9,
+    "result_rows": [
+      [
+        5
+      ]
+    ],
+    "seconds": 4.4,
     "error": null
   },
   {
@@ -454,7 +475,7 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT COUNT(*) AS late_po_count FROM purchase_orders WHERE status = 'Received' AND actual_date > expected_date",
+    "sql": "SELECT COUNT(*) FROM purchase_orders WHERE status = 'Received' AND actual_date > expected_date",
     "sources": [
       "Database schema"
     ],
@@ -463,7 +484,7 @@
         78
       ]
     ],
-    "seconds": 2.1,
+    "seconds": 2.2,
     "error": null
   },
   {
@@ -484,7 +505,7 @@
         null
       ]
     ],
-    "seconds": 3.4,
+    "seconds": 3.6,
     "error": null
   },
   {
@@ -496,7 +517,7 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT (SUM(actual_qty - forecast_qty) / SUM(forecast_qty)) * 100 AS wape FROM forecasts",
+    "sql": "SELECT (SUM(ABS(actual_qty - forecast_qty)) / SUM(ABS(forecast_qty))) * 100 AS wape FROM forecasts",
     "sources": [
       "Database schema"
     ],
@@ -505,7 +526,7 @@
         0
       ]
     ],
-    "seconds": 6.3,
+    "seconds": 5.5,
     "error": null
   },
   {
@@ -517,16 +538,16 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT AVG(delay_days) AS average_delay_days FROM shipments WHERE status = 'Late'",
+    "sql": "SELECT AVG(delay_days) AS average_delay_days FROM shipments WHERE status = 'Delivered' AND delay_days > 0",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
-        null
+        "3.8584686774941995"
       ]
     ],
-    "seconds": 2.0,
+    "seconds": 2.5,
     "error": null
   },
   {
@@ -534,22 +555,20 @@
     "type": "list",
     "group": null,
     "question": "Which warehouse holds the most inventory value?",
-    "correct": true,
+    "correct": false,
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 2,
-    "sql": "SELECT w.warehouse_id, w.warehouse_name, SUM(i.stock_on_hand * p.unit_price) AS inventory_value FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id JOIN warehouses AS w ON i.warehouse_id = w.warehouse_id GROUP BY w.warehouse_id, w.warehouse_name ORDER BY inventory_value DESC LIMIT 1",
+    "sql": "SELECT warehouse_id FROM (SELECT warehouse_id, SUM(product_id * stock_on_hand) AS total_inventory_value FROM inventory GROUP BY warehouse_id) AS subquery ORDER BY total_inventory_value DESC LIMIT 1",
     "sources": [
       "Database schema"
     ],
     "result_rows": [
       [
-        5,
-        "Warehouse West Margaret",
-        "13088620.04"
+        5
       ]
     ],
-    "seconds": 8.9,
+    "seconds": 3.6,
     "error": null
   },
   {
@@ -566,7 +585,7 @@
       "Database schema"
     ],
     "result_rows": [],
-    "seconds": 8.3,
+    "seconds": 8.5,
     "error": null
   },
   {
@@ -583,7 +602,7 @@
       "Database schema"
     ],
     "result_rows": [],
-    "seconds": 11.5,
+    "seconds": 10.9,
     "error": null
   },
   {
@@ -592,15 +611,31 @@
     "group": null,
     "question": "Top 3 suppliers by supplier score?",
     "correct": false,
-    "refused": true,
+    "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": null,
+    "sql": "SELECT supplier_id, supplier_name, SUM(CASE WHEN rating >= 0.9 THEN 1 ELSE 0 END) * 3 + SUM(CASE WHEN rating >= 0.7 THEN 1 ELSE 0 END) * 2 + SUM(CASE WHEN rating >= 0.5 THEN 1 ELSE 0 END) AS supplier_score FROM suppliers GROUP BY supplier_id, supplier_name ORDER BY supplier_score DESC LIMIT 3",
     "sources": [
       "Database schema"
     ],
-    "result_rows": [],
-    "seconds": 19.1,
+    "result_rows": [
+      [
+        19,
+        "Herrera Gill and Lopez",
+        6
+      ],
+      [
+        29,
+        "Carlson Montgomery and Rowe",
+        6
+      ],
+      [
+        22,
+        "White-Smith",
+        6
+      ]
+    ],
+    "seconds": 6.1,
     "error": null
   },
   {
@@ -617,7 +652,7 @@
       "Database schema"
     ],
     "result_rows": [],
-    "seconds": 15.2,
+    "seconds": 9.1,
     "error": null
   },
   {
@@ -634,7 +669,7 @@
       "Database schema"
     ],
     "result_rows": [],
-    "seconds": 3.5,
+    "seconds": 2.0,
     "error": null
   },
   {
@@ -655,7 +690,7 @@
         null
       ]
     ],
-    "seconds": 5.5,
+    "seconds": 3.8,
     "error": null
   },
   {
@@ -667,7 +702,7 @@
     "refused": false,
     "cards_hit": 0,
     "cards_expected": 1,
-    "sql": "SELECT SUM(i.stock_on_hand * p.unit_price) AS delivery_cost_last_month FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id WHERE i.last_updated BETWEEN DATE_TRUNC('MONTH', CURRENT_DATE - INTERVAL '1 MONTH') AND CURRENT_DATE - INTERVAL '1 MONTH'",
+    "sql": "SELECT SUM(i.stock_on_hand * p.unit_price) AS delivery_cost_last_month FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id WHERE i.last_updated >= CURRENT_TIMESTAMP - INTERVAL '1 MONTH'",
     "sources": [
       "Database schema"
     ],
@@ -676,7 +711,7 @@
         null
       ]
     ],
-    "seconds": 6.1,
+    "seconds": 3.9,
     "error": null
   },
   {
@@ -693,7 +728,7 @@
       "Database schema"
     ],
     "result_rows": [],
-    "seconds": 3.2,
+    "seconds": 1.5,
     "error": null
   }
 ]

@@ -527,3 +527,59 @@ WHERE risk_status IN ('Stockout', 'Low Stock')
 GROUP BY product_name
 ORDER BY stockout_locations DESC, low_stock_locations DESC, product_name;
 ```
+
+## Example: why deliveries are late
+Question: What causes our late deliveries?
+```sql
+-- Each late order is counted under the one stage that lost the most days. delay_cause is empty for on-time orders.
+SELECT delay_cause,
+       COUNT(*) AS late_orders,
+       ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 2) AS share_of_late_orders_percent
+FROM vw_delivery_delays
+WHERE delay_cause IS NOT NULL
+GROUP BY delay_cause
+ORDER BY late_orders DESC, delay_cause;
+```
+
+## Example: carrier performance
+Question: How do the carriers compare?
+```sql
+-- Transit overrun = transit took longer than the carrier's standard transit. Carrier names are in carriers.
+SELECT c.carrier_name,
+       COUNT(*) AS delivered_orders,
+       ROUND(AVG((d.delivered_date <= d.promised_date)::int) * 100, 2) AS on_time_percent,
+       ROUND(AVG(d.transit_days), 2) AS avg_transit_days,
+       ROUND(AVG((d.transit_delay_days > 0)::int) * 100, 2) AS transit_overrun_percent
+FROM vw_delivery_delays AS d
+JOIN carriers AS c ON d.carrier_id = c.carrier_id
+GROUP BY c.carrier_name
+ORDER BY transit_overrun_percent DESC, c.carrier_name;
+```
+
+## Example: late deliveries for one warehouse and cause
+Question: How many late orders from Carterbury were down to the carrier?
+```sql
+-- "The carrier" means the Transport cause. Match a short warehouse name with ILIKE.
+SELECT COUNT(*) AS transport_late_orders
+FROM vw_delivery_delays AS d
+JOIN warehouses AS w ON d.warehouse_id = w.warehouse_id
+WHERE d.delay_cause = 'Transport'
+  AND w.warehouse_name ILIKE '%carterbury%';
+```
+
+## Example: orders held up by a supplier
+Question: How many customer orders were held back waiting for stock from a supplier?
+```sql
+-- Only orders with linked stock can show a supplier hold-up, so this is a floor, not the whole picture.
+SELECT COUNT(*) AS orders_held_by_supplier
+FROM vw_delivery_delays
+WHERE supplier_delay_days > 0;
+```
+
+## Example: average dispatch delay
+Question: What is the average dispatch delay?
+```sql
+-- Orders sent on or before the plan count as 0 days, the same convention as Supplier Avg Days Late.
+SELECT ROUND(AVG(GREATEST(warehouse_delay_days, 0)), 2) AS avg_dispatch_delay_days
+FROM vw_delivery_delays;
+```

@@ -1,0 +1,313 @@
+[
+  {
+    "id": "delay_causes_overview",
+    "type": "list",
+    "group": "seen",
+    "question": "Why are our deliveries late?",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT delay_cause, COUNT(*) AS late_orders, ROUND(CAST(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS DECIMAL), 2) AS share_of_late_orders_percent FROM vw_delivery_delays WHERE delay_cause IS NOT NULL GROUP BY delay_cause ORDER BY late_orders DESC, delay_cause",
+    "sources": [
+      "Example: why deliveries are late",
+      "Delay Cause Mix",
+      "Dispatch Delay",
+      "Example: late deliveries for one warehouse and cause",
+      "View: vw_delivery_delays"
+    ],
+    "result_rows": [
+      [
+        "Warehouse dispatch",
+        76,
+        "50.67"
+      ],
+      [
+        "Transport",
+        72,
+        "48.00"
+      ],
+      [
+        "Supplier",
+        2,
+        "1.33"
+      ]
+    ],
+    "seconds": 5.5,
+    "error": null
+  },
+  {
+    "id": "delay_carrier_highest_overrun",
+    "type": "list",
+    "group": "seen",
+    "question": "Which carrier has the highest share of orders delayed in transit?",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT c.carrier_name, ROUND(CAST(AVG(CAST((d.transit_delay_days > 0) AS INT)) * 100 AS DECIMAL), 2) AS transit_overrun_percent FROM vw_delivery_delays AS d JOIN carriers AS c ON d.carrier_id = c.carrier_id GROUP BY c.carrier_name ORDER BY transit_overrun_percent DESC, c.carrier_name",
+    "sources": [
+      "View: vw_delivery_delays",
+      "Table: shipments",
+      "Carrier Performance",
+      "Transit Delay",
+      "Example: carrier performance"
+    ],
+    "result_rows": [
+      [
+        "RailBridge Logistics",
+        "24.49"
+      ],
+      [
+        "Harbor Parcel",
+        "23.81"
+      ],
+      [
+        "Metro Courier",
+        "19.38"
+      ],
+      [
+        "Northline Freight",
+        "18.67"
+      ],
+      [
+        "SwiftAir Cargo",
+        "16.95"
+      ]
+    ],
+    "seconds": 5.6,
+    "error": null
+  },
+  {
+    "id": "delay_orders_held_by_supplier",
+    "type": "value",
+    "group": "seen",
+    "question": "How many orders waited on a late supplier?",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT COUNT(*) AS orders_waited_on_late_supplier FROM vw_delivery_delays WHERE supplier_delay_days > 0",
+    "sources": [
+      "Customer Orders Held Up By Suppliers",
+      "Supplier Avg Days Late",
+      "Example: orders held up by a supplier",
+      "Delay Cause Mix",
+      "Dispatch Delay"
+    ],
+    "result_rows": [
+      [
+        4
+      ]
+    ],
+    "seconds": 2.7,
+    "error": null
+  },
+  {
+    "id": "delay_avg_dispatch",
+    "type": "value",
+    "group": "seen",
+    "question": "What is the average dispatch delay in days?",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT ROUND(CAST(AVG(GREATEST(warehouse_delay_days, 0)) AS DECIMAL), 2) AS avg_dispatch_delay_days FROM vw_delivery_delays",
+    "sources": [
+      "Example: average dispatch delay",
+      "Dispatch Delay",
+      "View: vw_delivery_delays",
+      "Table: shipments",
+      "Transit Delay"
+    ],
+    "result_rows": [
+      [
+        "0.51"
+      ]
+    ],
+    "seconds": 2.7,
+    "error": null
+  },
+  {
+    "id": "delay_carrier_fault_count",
+    "type": "value",
+    "group": "unseen",
+    "question": "how many late orders were the carrier's fault",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT COUNT(*) AS carrier_faulty_orders FROM vw_delivery_delays WHERE delay_cause = 'Transport'",
+    "sources": [
+      "Example: late deliveries for one warehouse and cause",
+      "Delay Cause Mix",
+      "View: vw_delivery_delays",
+      "Table: shipments",
+      "Dispatch Delay"
+    ],
+    "result_rows": [
+      [
+        72
+      ]
+    ],
+    "seconds": 2.8,
+    "error": null
+  },
+  {
+    "id": "delay_warehouse_share",
+    "type": "value",
+    "group": "unseen",
+    "question": "what share of late deliveries come from the warehouse",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT (COUNT(*) FILTER(WHERE delay_cause = 'Warehouse dispatch') * 100.0 / COUNT(*)) AS warehouse_late_share FROM vw_delivery_delays WHERE delay_cause IS NOT NULL",
+    "sources": [
+      "Delay Cause Mix",
+      "Example: late deliveries for one warehouse and cause",
+      "Dispatch Delay",
+      "Table: shipments",
+      "View: vw_delivery_delays"
+    ],
+    "result_rows": [
+      [
+        "50.6666666666666667"
+      ]
+    ],
+    "seconds": 4.0,
+    "error": null
+  },
+  {
+    "id": "delay_best_on_time_carrier",
+    "type": "list",
+    "group": "unseen",
+    "question": "which carrier delivers on time most often",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT c.carrier_name, ROUND(CAST(AVG(CAST((d.delivered_date <= d.promised_date) AS INT)) * 100 AS DECIMAL), 2) AS on_time_percent FROM vw_delivery_delays AS d JOIN carriers AS c ON d.carrier_id = c.carrier_id GROUP BY c.carrier_name ORDER BY on_time_percent DESC, c.carrier_name LIMIT 1",
+    "sources": [
+      "Carrier Performance",
+      "Example: on-time delivery by warehouse",
+      "Example: carrier performance",
+      "Table: shipments",
+      "Table: carriers"
+    ],
+    "result_rows": [
+      [
+        "SwiftAir Cargo",
+        "72.88"
+      ]
+    ],
+    "seconds": 5.7,
+    "error": null
+  },
+  {
+    "id": "delay_carrier_count",
+    "type": "value",
+    "group": "unseen",
+    "question": "how many carriers do we use",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT COUNT(DISTINCT carrier_id) AS carrier_count FROM carriers",
+    "sources": [
+      "Table: carriers",
+      "View: vw_delivery_delays",
+      "Example: late deliveries for one warehouse and cause",
+      "Transit Delay",
+      "Table: shipments"
+    ],
+    "result_rows": [
+      [
+        6
+      ]
+    ],
+    "seconds": 1.9,
+    "error": null
+  },
+  {
+    "id": "delay_rail_transit",
+    "type": "value",
+    "group": "unseen",
+    "question": "what is the standard transit time for rail",
+    "correct": true,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT carrier_name, standard_transit_days FROM carriers WHERE transport_mode = 'Rail'",
+    "sources": [
+      "Table: carriers",
+      "Transit Delay",
+      "Carrier Performance",
+      "Example: carrier performance",
+      "View: vw_delivery_delays"
+    ],
+    "result_rows": [
+      [
+        "RailBridge Logistics",
+        5
+      ]
+    ],
+    "seconds": 2.9,
+    "error": null
+  },
+  {
+    "id": "delay_carrier_cost",
+    "type": "refuse",
+    "group": "unseen",
+    "question": "how much do we pay each carrier",
+    "correct": true,
+    "refused": true,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": null,
+    "sources": [
+      "Carrier Performance",
+      "Example: carrier performance",
+      "Rule: no tracking events, carrier costs or claims",
+      "Table: carriers",
+      "Transit Delay"
+    ],
+    "result_rows": [],
+    "seconds": 1.7,
+    "error": null
+  },
+  {
+    "id": "delay_live_location",
+    "type": "refuse",
+    "group": "unseen",
+    "question": "where is order 17 right now",
+    "correct": false,
+    "refused": false,
+    "cards_hit": 0,
+    "cards_expected": 0,
+    "sql": "SELECT o.status, s.actual_date FROM orders AS o LEFT JOIN shipments AS s ON o.order_id = s.order_id WHERE o.order_id = 17",
+    "sources": [
+      "Table: orders",
+      "Example: OTIF for one region or one month",
+      "Table: order_items",
+      "Customer Orders Held Up By Suppliers",
+      "Example: OTIF by region"
+    ],
+    "result_rows": [
+      [
+        "Delivered",
+        "2025-03-20"
+      ],
+      [
+        "Delivered",
+        "2025-03-20"
+      ],
+      [
+        "Delivered",
+        "2025-03-20"
+      ]
+    ],
+    "seconds": 3.8,
+    "error": null
+  }
+]

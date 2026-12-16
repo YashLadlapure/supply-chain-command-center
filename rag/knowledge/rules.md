@@ -39,6 +39,11 @@ Purchase orders link suppliers to warehouses and products. Customer orders and s
 So a late customer delivery cannot be traced to a supplier, and OTIF, fill rate or order counts cannot be filtered by supplier.
 Supplier questions are answered from purchase_orders only.
 
+## Rule: no tracking events, carrier costs or claims
+For shipments the database holds dates only: promised date, dispatch date and delivery date. There is no live location, GPS, tracking event, carrier cost, freight rate, carrier contract, damage claim or driver data.
+Questions about where a shipment is now, what a carrier charges or costs, or damaged or lost parcels get the answer "not available in this data".
+Also called: tracking, where is my order, live location, ETA, carrier cost, carrier charges, freight rate, damaged parcel, lost parcel, claims.
+
 ## Rule: which region a question means
 There are two region columns with different values.
 warehouses.region ('North', 'Central', 'South') is used for customer orders, fill rate, OTIF and inventory.
