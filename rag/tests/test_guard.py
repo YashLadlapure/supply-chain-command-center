@@ -8,7 +8,6 @@ inside a WITH block, where a plain text search for "DELETE" would be fooled.
 """
 
 import pytest
-
 from guard import MAX_ROWS, UnsafeQuery, check
 
 SAFE = [
@@ -19,6 +18,10 @@ SAFE = [
     "WITH recent AS (SELECT * FROM orders) SELECT COUNT(*) FROM recent",
     "SELECT * FROM public.inventory",
     "SELECT supplier_name FROM suppliers UNION SELECT supplier_name FROM suppliers",
+    "SELECT carrier_name, standard_transit_days FROM carriers",
+    ("SELECT c.carrier_name, COUNT(*) FROM shipments s JOIN carriers c ON s.carrier_id = c.carrier_id "
+     "GROUP BY c.carrier_name"),
+    "SELECT delay_cause, COUNT(*) FROM vw_delivery_delays WHERE delay_cause IS NOT NULL GROUP BY delay_cause",
 ]
 
 UNSAFE = [
@@ -34,6 +37,11 @@ UNSAFE = [
     "SELECT * INTO backup FROM orders",                    # writes a new table
     "WITH x AS (DELETE FROM orders RETURNING *) SELECT * FROM x",  # write hidden in a CTE
     "UPDATE orders SET status = (SELECT status FROM orders LIMIT 1)",
+    "DELETE FROM carriers",                                # the new tables are read-only too
+    "UPDATE shipments SET carrier_id = 1",
+    "INSERT INTO carriers (carrier_name) VALUES ('x')",
+    "SELECT * FROM carriers_backup",                       # a similar name is still an unknown table
+    "WITH x AS (UPDATE shipments SET dispatch_date = NULL RETURNING *) SELECT * FROM x",
     "not sql at all",
 ]
 

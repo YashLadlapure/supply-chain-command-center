@@ -11,9 +11,9 @@ from sqlglot.errors import SqlglotError
 from sqlglot.optimizer.scope import traverse_scope
 
 ALLOWED_TABLES = {
-    "products", "suppliers", "warehouses", "orders", "order_items", "inventory",
+    "products", "suppliers", "warehouses", "carriers", "orders", "order_items", "inventory",
     "purchase_orders", "shipments", "forecasts",
-    "vw_order_performance", "vw_inventory_health", "vw_forecast_details",
+    "vw_order_performance", "vw_inventory_health", "vw_forecast_details", "vw_delivery_delays",
 }
 
 # Statements that change or lock data can hide inside a SELECT (for example in a WITH block)
